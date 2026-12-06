@@ -592,7 +592,7 @@ export default function LandingPage() {
           style={{ borderTop: "1px solid var(--border-default)" }}
         >
           <div className="flex items-center gap-2">
-            <Image src="/logo.svg" alt="DGDreams" width={20} height={20} />
+            <Image src="/logo-mark.png" alt="DGDreams" width={24} height={24} />
             <span className="text-[12px]" style={{ color: "var(--text-tertiary)" }}>
               DGDreams — a quiet habit, on chain.
             </span>
