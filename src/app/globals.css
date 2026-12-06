@@ -1102,3 +1102,10 @@ h1, h2, h3 {
 .badge-tier-dot[data-active="true"] {
   box-shadow: 0 0 0 4px var(--accent-muted);
 }
+
+/* LitVM's official monochrome marks are black (for light backgrounds).
+   Flip them on dark themes so they stay visible in the network chips. */
+:root[data-theme="dark"] img[src*="litvm"],
+:root[data-theme="web3"] img[src*="litvm"] {
+  filter: invert(1);
+}
