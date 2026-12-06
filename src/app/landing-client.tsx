@@ -570,6 +570,21 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Footer banner — wide brand art above the footer. Its dark
+          edges blend into the page background, so no card, border or
+          rounded corners, and no copy on top of it. */}
+      <section className="relative z-10 px-6">
+        <div className="max-w-[1240px] mx-auto">
+          <Image
+            src="/footer-banner.webp"
+            alt="DGDreams"
+            width={2352}
+            height={1008}
+            style={{ width: "100%", height: "auto" }}
+          />
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="relative z-10 py-8 px-6">
         <div
