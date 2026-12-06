@@ -12,6 +12,10 @@ import { TOTAL_MISSION_POINTS } from "@/lib/ritual";
  *
  * The score, and a small feed of what just happened. It answers one
  * question ("how am I doing?") and then gets out of the way.
+ *
+ * Step 4: when no wallet is connected the three score rows no longer show
+ * bare dashes — they are replaced by a short empty state that says what
+ * to do and what the score is. Row icons are lime now, not faint grey.
  */
 export default function ScoreRail() {
   const { isConnected } = useAccount();
@@ -47,32 +51,61 @@ export default function ScoreRail() {
         }}
       >
         <p className="kicker mb-4">Score</p>
-        <div className="space-y-3">
-          {rows.map((row) => {
-            const Icon = row.icon;
-            return (
-              <div key={row.label} className="flex items-center gap-2.5">
-                <Icon
-                  className="w-4 h-4 flex-shrink-0"
-                  strokeWidth={1.75}
-                  style={{ color: "var(--text-faint)" }}
-                />
-                <span
-                  className="text-[14px] flex-1"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  {row.label}
-                </span>
-                <span
-                  className="text-[14px] font-mono font-medium tabular-nums"
-                  style={{ color: "var(--text-bright)" }}
-                >
-                  {row.value}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+        {!isConnected ? (
+          <div>
+            <div className="flex items-center gap-2.5">
+              <span
+                className="flex items-center justify-center w-7 h-7 rounded-[8px] shrink-0"
+                style={{
+                  background: "var(--accent-soft)",
+                  color: "var(--accent-text)",
+                }}
+              >
+                <Flame className="w-4 h-4" strokeWidth={2} />
+              </span>
+              <span
+                className="text-[14px] font-semibold"
+                style={{ color: "var(--text-bright)" }}
+              >
+                No score yet
+              </span>
+            </div>
+            <p
+              className="mt-2 text-[12px] leading-relaxed"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              Connect a wallet to start a streak. Your score is read from
+              the chain — streak, missions and points, all in one place.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {rows.map((row) => {
+              const Icon = row.icon;
+              return (
+                <div key={row.label} className="flex items-center gap-2.5">
+                  <Icon
+                    className="w-4 h-4 flex-shrink-0"
+                    strokeWidth={1.75}
+                    style={{ color: "var(--accent-text)" }}
+                  />
+                  <span
+                    className="text-[14px] flex-1"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {row.label}
+                  </span>
+                  <span
+                    className="text-[14px] font-mono font-medium tabular-nums"
+                    style={{ color: "var(--text-bright)" }}
+                  >
+                    {row.value}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         <div
           className="mt-4 pt-4"

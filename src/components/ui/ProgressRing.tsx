@@ -1,7 +1,7 @@
 "use client";
 
 import { m, useReducedMotion } from "framer-motion";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 interface ProgressRingProps {
   /** how far along we are */
@@ -20,7 +20,9 @@ interface ProgressRingProps {
  *
  * This replaced the rotating 3D cube: the ring says something (how far
  * through the week you are) instead of just moving. It is drawn with a
- * single SVG circle and one dash offset — no canvas, no glow, no rotation.
+ * single SVG circle and one dash offset. Step 4: the arc is a lime→mint
+ * gradient with a soft lime glow — the ring is the one glowing accent on
+ * the dashboard besides the primary button.
  */
 export default function ProgressRing({
   value,
@@ -31,6 +33,7 @@ export default function ProgressRing({
   caption,
 }: ProgressRingProps) {
   const reduced = useReducedMotion();
+  const gradientId = useId();
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
@@ -49,6 +52,12 @@ export default function ProgressRing({
         className="-rotate-90"
         aria-hidden
       >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="var(--accent)" />
+            <stop offset="100%" stopColor="var(--mint)" />
+          </linearGradient>
+        </defs>
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -62,10 +71,15 @@ export default function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="var(--accent)"
+          stroke={`url(#${gradientId})`}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={circumference}
+          style={
+            ratio > 0
+              ? { filter: "drop-shadow(0 0 6px rgba(198, 242, 78, 0.45))" }
+              : undefined
+          }
           initial={false}
           animate={{ strokeDashoffset: circumference * (1 - ratio) }}
           transition={

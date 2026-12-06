@@ -13,9 +13,11 @@ import { CheckCircle2, Circle, Flame, Trophy } from "lucide-react";
  * glance. The label says "Preview" and the card links to /dashboard,
  * where the wallet-connected, real state lives.
  *
- * Colours stay inside the existing system: warm paper surfaces, hairline
- * borders, the one lime accent. Badge tier dots are the only extra hues,
- * and they describe the tiers themselves (Bronze → Legend).
+ * Colours stay inside the Step 2 Electric Green system: deep green-black
+ * surfaces, neon hairline borders, lime primary with a lime→mint
+ * gradient on the streak ring and progress bar. Badge tier dots are
+ * the only extra hues, and they describe the tiers themselves
+ * (Bronze → Legend).
  */
 
 const RITUALS = [
@@ -58,6 +60,7 @@ export default function StreakPreview() {
     <div
       className="surface streak-preview-card w-full max-w-md p-6 text-left"
       aria-label="Streak preview"
+      style={{ boxShadow: "var(--shadow-md), 0 0 32px rgba(198, 242, 78, 0.12)" }}
     >
       <div className="flex items-center justify-between gap-3">
         <span className="kicker">Today&apos;s ritual · Preview</span>
@@ -70,18 +73,25 @@ export default function StreakPreview() {
       <div className="mt-5 flex items-center gap-5">
         <div className="relative shrink-0" aria-hidden>
           <svg width="72" height="72" viewBox="0 0 72 72">
+            <defs>
+              <linearGradient id="dg-streak-ring" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="var(--accent)" />
+                <stop offset="100%" stopColor="var(--mint)" />
+              </linearGradient>
+            </defs>
             <circle cx="36" cy="36" r="26" fill="none" stroke="var(--bg-strong)" strokeWidth="6" />
             <circle
               cx="36"
               cy="36"
               r="26"
               fill="none"
-              stroke="var(--accent)"
+              stroke="url(#dg-streak-ring)"
               strokeWidth="6"
               strokeLinecap="round"
               strokeDasharray={ring}
               strokeDashoffset={ringOffset}
               transform="rotate(-90 36 36)"
+              style={{ filter: "drop-shadow(0 0 6px rgba(198, 242, 78, 0.5))" }}
             />
           </svg>
           <span
@@ -93,7 +103,11 @@ export default function StreakPreview() {
         </div>
         <div>
           <p className="font-bold text-[16px]" style={{ color: "var(--text-bright)" }}>
-            <Flame className="mr-1 inline w-4 h-4" strokeWidth={2} />
+            <Flame
+              className="mr-1 inline w-4 h-4"
+              strokeWidth={2}
+              style={{ color: "var(--accent)" }}
+            />
             6-day streak
           </p>
           <p className="mt-1 text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>

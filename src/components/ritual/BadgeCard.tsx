@@ -113,7 +113,7 @@ export default function BadgeCard() {
       <Link
         href="/tasks"
         className="mt-4 inline-flex items-center gap-1 text-[14px] font-medium hover:underline"
-        style={{ color: "var(--text-secondary)" }}
+        style={{ color: "var(--mint)" }}
       >
         Open the ritual
         <ChevronRight className="w-3.5 h-3.5" />

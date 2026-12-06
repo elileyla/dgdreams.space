@@ -6,8 +6,11 @@
    There is no 8, 9, 10 or 11px in this system any more.
    ───────────────────────────────────────────────────────────── */
 @theme {
-  --font-sans: var(--font-archivo), "Helvetica Neue", system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-manrope), "Helvetica Neue", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  /* --font-neon is intentionally NOT a @theme token: next/font already
+     defines --font-neon on <html>, and --font-neon: var(--font-neon)
+     would be self-referential. The .font-neon class below reads it. */
 
   --text-2xs: 12px;
   --text-xs: 12px;
@@ -28,54 +31,65 @@
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
-  --radius-xl: 24px;
+  --radius-xl: 20px;
 }
 
 /* ─────────────────────────────────────────────────────────────
-   PALETTE — warm bone + one electric accent.
-   Two colours, then neutrals. The accent is a FILL, never body
-   text: lime on bone is 1.14:1, so it physically cannot be read.
+   PALETTE — Step 2: Electric Green (approved neon system).
+   Dark-first: deep green-black base, electric lime primary,
+   mint + cyan used sparingly for highlights only. The accent
+   is a FILL, never body text: lime on pale green is 1.14:1,
+   so it physically cannot be read — use --accent-text instead.
    ───────────────────────────────────────────────────────────── */
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --bg-base: #f7f5f2;
+  --bg-base: #f2f7ee;
   --bg-elevated: #ffffff;
   --bg-card: #ffffff;
-  --bg-strong: #efede8;
-  --bg-strong-hover: #e7e4dd;
-  --bg-subtle: #f1efea;
+  --bg-strong: #e6efe0;
+  --bg-strong-hover: #dbe8d2;
+  --bg-subtle: #edf3e8;
 
-  --border-default: #e5e0d9;
-  --border-strong: #d8d2c8;
-  --border-hover: #c6bfb2;
+  --border-default: rgba(86, 112, 10, 0.18);
+  --border-strong: rgba(86, 112, 10, 0.32);
+  --border-hover: rgba(86, 112, 10, 0.48);
+  --border-focus: #56700a;
 
-  --text-bright: #12100e;
-  --text-primary: #211e1a;
-  --text-secondary: #6b655d;
-  --text-tertiary: #6b655d;
-  --text-faint: #6f6960;
+  --text-bright: #0a140a;
+  --text-primary: #16210f;
+  --text-secondary: #4a5a42;
+  --text-tertiary: #5e7057;
+  --text-faint: #6f8168;
 
   /* the accent — fills, highlights, dots. never small text. */
   --accent: #c6f24e;
-  --accent-hover: #d3f76c;
+  --accent-hover: #d8ff6b;
+  --accent-soft: rgba(198, 242, 78, 0.22);
   --accent-muted: rgba(198, 242, 78, 0.22);
-  --accent-contrast: #12100e;
-  /* the same hue, darkened for use as readable text on bone */
+  --accent-contrast: #050b06;
+  /* the same hue, darkened for use as readable text on pale green */
   --accent-text: #56700a;
 
-  --success: #2f6f45;
-  --danger: #a63a2a;
-  --warning: #8a5a16;
-  --info: #2b5f8f;
+  /* secondary neon hues — highlights, links, streak/progress only */
+  --mint: #00e5a0;
+  --mint-soft: rgba(0, 229, 160, 0.14);
+  --cyan: #00e5ff;
+  --cyan-soft: rgba(0, 229, 255, 0.12);
 
-  --overlay: rgba(18, 16, 14, 0.45);
+  --success: #0e7a4d;
+  --danger: #b4233f;
+  --warning: #8a6a12;
+  --info: #0b7285;
 
-  --shadow-sm: 0 1px 2px rgba(18, 16, 14, 0.04);
-  --shadow-md: 0 1px 2px rgba(18, 16, 14, 0.04), 0 12px 32px -18px rgba(18, 16, 14, 0.22);
-  --shadow-lg: 0 32px 80px -28px rgba(18, 16, 14, 0.32);
+  --overlay: rgba(5, 11, 6, 0.45);
+
+  --shadow-sm: 0 1px 2px rgba(5, 11, 6, 0.06);
+  --shadow-md: 0 1px 2px rgba(5, 11, 6, 0.06), 0 12px 32px -18px rgba(5, 11, 6, 0.22);
+  --shadow-lg: 0 32px 80px -28px rgba(5, 11, 6, 0.32);
   --shadow-inset: none;
+  --shadow-glow: 0 0 24px rgba(198, 242, 78, 0.35);
 
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -85,40 +99,49 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-base: #0d0c0b;
-  --bg-elevated: #171513;
-  --bg-card: #171513;
-  --bg-strong: #201e1b;
-  --bg-strong-hover: #2a2724;
-  --bg-subtle: #121110;
+  --bg-base: #050b06;
+  --bg-elevated: #0b140c;
+  --bg-card: #0b140c;
+  --bg-strong: #12210f;
+  --bg-strong-hover: #1a2f16;
+  --bg-subtle: #081007;
 
-  --border-default: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --border-hover: rgba(255, 255, 255, 0.26);
+  --border-default: rgba(198, 242, 78, 0.16);
+  --border-strong: rgba(198, 242, 78, 0.3);
+  --border-hover: rgba(198, 242, 78, 0.45);
+  --border-focus: #c6f24e;
 
-  --text-bright: #f5f2ee;
-  --text-primary: #e8e5df;
-  --text-secondary: #9a938a;
-  --text-tertiary: #79736a;
-  --text-faint: #575249;
+  --text-bright: #f2fff0;
+  --text-primary: #e6f5df;
+  --text-secondary: #9ab89a;
+  --text-tertiary: #6b8a6b;
+  --text-faint: #557055;
 
   --accent: #c6f24e;
-  --accent-hover: #d3f76c;
-  --accent-muted: rgba(198, 242, 78, 0.12);
-  --accent-contrast: #12100e;
+  --accent-hover: #d8ff6b;
+  --accent-soft: rgba(198, 242, 78, 0.14);
+  --accent-muted: rgba(198, 242, 78, 0.14);
+  --accent-contrast: #050b06;
   --accent-text: #c6f24e;
 
-  --success: #6fcf97;
-  --danger: #e08b7a;
-  --warning: #d9a85c;
-  --info: #7fb3e0;
+  /* secondary neon hues — highlights, links, streak/progress only */
+  --mint: #00e5a0;
+  --mint-soft: rgba(0, 229, 160, 0.14);
+  --cyan: #00e5ff;
+  --cyan-soft: rgba(0, 229, 255, 0.12);
 
-  --overlay: rgba(0, 0, 0, 0.6);
+  --success: #00e5a0;
+  --danger: #ff5c7a;
+  --warning: #ffd60a;
+  --info: #00e5ff;
+
+  --overlay: rgba(5, 11, 6, 0.6);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -18px rgba(0, 0, 0, 0.7);
   --shadow-lg: 0 32px 80px -28px rgba(0, 0, 0, 0.8);
   --shadow-inset: none;
+  --shadow-glow: 0 0 24px rgba(198, 242, 78, 0.35);
 }
 
 :root {
@@ -126,7 +149,7 @@
   --r-sm: 12px;
   --r-md: 16px;
   --r-lg: 20px;
-  --r-xl: 24px;
+  --r-xl: 20px;
 
   /* legacy aliases — several components still use the short names */
   --bg: var(--bg-card);
@@ -181,11 +204,8 @@
     text-wrap: pretty;
   }
 
-  /* The grotesk carries a width axis; a slightly condensed setting reads as
-     designed rather than default, and the big numbers get narrower still. */
-  body {
-    font-variation-settings: "wdth" 92;
-  }
+  /* Manrope has no width axis (the old Archivo "wdth" 92 rule is gone
+     with it); the type scale carries the hierarchy instead. */
 
   :focus-visible {
     outline: 2px solid var(--accent-text);
@@ -241,8 +261,8 @@
     justify-content: center;
     gap: 0.5rem;
     padding: 12px 22px;
-    border: none;
-    border-radius: var(--r-md);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
     background: var(--accent);
     color: var(--accent-contrast);
     font-family: var(--font-sans);
@@ -250,11 +270,13 @@
     font-size: 14px;
     letter-spacing: -0.01em;
     cursor: pointer;
-    transition: transform 0.2s var(--spring), background 0.2s var(--ease), opacity 0.2s;
+    box-shadow: var(--shadow-glow);
+    transition: transform 0.2s var(--spring), background 0.2s var(--ease), opacity 0.2s, box-shadow 0.2s var(--ease);
   }
   .btn-primary:hover {
     background: var(--accent-hover);
     transform: translateY(-1px);
+    box-shadow: 0 0 32px rgba(198, 242, 78, 0.5);
   }
   .btn-primary:active {
     transform: scale(0.985);
@@ -271,10 +293,10 @@
     justify-content: center;
     gap: 0.5rem;
     padding: 12px 22px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--r-md);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
     background: transparent;
-    color: var(--text-secondary);
+    color: var(--text-primary);
     font-family: var(--font-sans);
     font-weight: 500;
     font-size: 14px;
@@ -283,7 +305,7 @@
   }
   .btn-ghost:hover {
     background: var(--bg-strong);
-    border-color: var(--border-strong);
+    border-color: var(--border-hover);
     color: var(--text-bright);
   }
 
@@ -311,7 +333,7 @@
   .progress-fill {
     height: 100%;
     border-radius: 99px;
-    background: var(--accent);
+    background: linear-gradient(90deg, var(--accent), var(--mint));
     transition: width 0.8s var(--ease-out);
   }
 
@@ -365,7 +387,7 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgba(12, 10, 8, 0.45);
+    background: rgba(5, 11, 6, 0.6);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     animation: fade-in 0.25s var(--ease-out) both;
@@ -491,6 +513,7 @@
   }
 
   .badge-cyan,
+  .badge-mint,
   .badge-purple {
     display: inline-flex;
     align-items: center;
@@ -501,10 +524,14 @@
     font-weight: 600;
     letter-spacing: 0.01em;
   }
-  .badge-cyan {
-    background: var(--accent-muted);
-    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
-    color: var(--text-bright);
+  /* Step 2: .badge-cyan is mint in spirit — mint soft bg, mint text.
+     .badge-mint is the same class under its real name; keep .badge-cyan
+     as an alias because components already use it. */
+  .badge-cyan,
+  .badge-mint {
+    background: var(--mint-soft);
+    border: 1px solid color-mix(in srgb, var(--mint) 40%, transparent);
+    color: var(--mint);
   }
   .badge-purple {
     background: var(--bg-strong);
@@ -542,6 +569,17 @@
     border-radius: 2px;
   }
 
+  /* Neon-sign accent (Monoton, single weight 400). Accent only — the
+     "on-chain" word in the hero headline. Never body text, buttons,
+     labels, stats, or data: Monoton's letterforms are very wide and
+     its tube strokes go hairline at small sizes. Pair with a lime
+     colour + text-shadow glow at the call site, never a gradient
+     background-clip fill (the glow needs a solid fill to read). */
+  .font-neon {
+    font-family: var(--font-neon), "Monoton", cursive;
+    font-weight: 400;
+  }
+
   .loading-dots::after {
     content: "";
     animation: dots 1.5s steps(4, end) infinite;
@@ -573,13 +611,15 @@
     border-radius: var(--r-lg);
   }
 
-  /* A small label above a heading. Sentence case — the caps version read as
-     a system message, which is exactly the register this product left behind. */
+  /* A small label above a heading. Step 2 (Electric Green): mono,
+     uppercase, lime — the neon system uses kickers as glowing labels. */
   .kicker {
+    font-family: var(--font-mono);
     font-size: 12px;
     font-weight: 500;
-    letter-spacing: 0;
-    color: var(--text-tertiary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-text);
   }
 
   .hairline {
@@ -608,8 +648,17 @@
 }
 /* ==========================================================================
    DGDreams — Ritual Theme  ·  PHASE A + B
-   Paste at the very END of app/globals.css
-   Light-first. One accent. No glows. No gradients. Restructured page flow.
+   Step 2 (Electric Green) restyled this block: the tokens below now
+   carry the same neon palette as the base palette above (deep
+   green-black dark, pale-green light, lime primary, mint + cyan
+   highlights). Glow shadows and the lime→mint progress gradient
+   are intentional in this system.
+   NOTE: the selectors :root[data-theme="web3"] / "web3-light"
+   never match — the theme boot script only ever sets "dark" or
+   "light" (see layout.tsx THEME_BOOT). This block survives only
+   so its token-only variables (--accent-soft, --border-focus,
+   --fs-*, --sp-*) keep resolving; its values are kept identical
+   to the base palette so the two layers can never disagree.
    ========================================================================== */
 
 
@@ -620,56 +669,65 @@
 :root[data-theme="web3-light"] {
   color-scheme: light;
 
-  --bg-base:         #f7f5f2;
-  --bg-subtle:       #f1eee9;
+  --bg-base:         #f2f7ee;
+  --bg-subtle:       #edf3e8;
   --bg-elevated:     #ffffff;
   --bg-card:         #ffffff;
-  --bg-strong:       #ede9e3;
-  --bg-strong-hover: #e4dfd7;
+  --bg-strong:       #e6efe0;
+  --bg-strong-hover: #dbe8d2;
 
-  --border-default: #e5e0d9;
-  --border-strong:  #d6d0c6;
-  --border-hover:   #c6c0b4;
-  --border-focus:   #12100e;
+  --border-default: rgba(86, 112, 10, 0.18);
+  --border-strong:  rgba(86, 112, 10, 0.32);
+  --border-hover:   rgba(86, 112, 10, 0.48);
+  --border-focus:   #56700a;
 
-  --text-bright:     #0a0908;
-  --text-primary:    #12100e;
-  --text-secondary:  #46413a;
-  --text-tertiary:   #5e584f;
-  --text-faint:      #6f6960;
+  --text-bright:     #0a140a;
+  --text-primary:    #16210f;
+  --text-secondary:  #4a5a42;
+  --text-tertiary:   #5e7057;
+  --text-faint:      #6f8168;
   --text-quaternary: var(--text-tertiary);
 
   --accent:          #c6f24e;
-  --accent-hover:    #d3f76f;
-  --accent-soft:     #e8f5be;
-  --accent-text:     #5a6b14;
-  --accent-contrast: #12100e;
+  --accent-hover:    #d8ff6b;
+  --accent-soft:     rgba(198, 242, 78, 0.22);
+  --accent-text:     #56700a;
+  --accent-contrast: #050b06;
   --accent-muted:    var(--accent-soft);
 
-  --success: #1f7a4d;
+  --mint: #00e5a0;
+  --mint-soft: rgba(0, 229, 160, 0.14);
+  --cyan: #00e5ff;
+  --cyan-soft: rgba(0, 229, 255, 0.12);
+
+  --success: #0e7a4d;
   --warning: #8a6a12;
-  --danger:  #b4443a;
+  --danger:  #b4233f;
+  --info: #0b7285;
 
   --theme-gradient: #c6f24e;
   --ambient-1: #c6f24e1f;
-  --ambient-2: #12100e08;
+  --ambient-2: #050b0608;
 
   --r-sm: 10px;
   --r-md: 14px;
-  --r-lg: 18px;
-  --r-xl: 24px;
+  --r-lg: 20px;
+  --r-xl: 20px;
 
-  --shadow-sm: 0 1px 2px #12100e0a;
-  --shadow-md: 0 2px 6px -2px #12100e12, 0 14px 34px -14px #12100e1c;
-  --shadow-lg: 0 4px 12px -4px #12100e14, 0 28px 60px -24px #12100e24;
+  --shadow-sm: 0 1px 2px #050b060a;
+  --shadow-md: 0 2px 6px -2px #050b0612, 0 14px 34px -14px #050b061c;
+  --shadow-lg: 0 4px 12px -4px #050b0614, 0 28px 60px -24px #050b0624;
+  --shadow-glow: 0 0 24px rgba(198, 242, 78, 0.35);
   --shadow-inset: inset 0 1px 0 #ffffffcc;
 
   --ease: cubic-bezier(.4, 0, .2, 1);
   --ease-out: cubic-bezier(.16, 1, .3, 1);
 
-  /* FONT FIX: real system mono instead of Space Mono */
-  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono",
-               "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  /* Mono resolves to the JetBrains Mono loaded by next/font; the system
+     list below is only a fallback if that font fails to load. */
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono",
+               SFMono-Regular, "Cascadia Mono", "Roboto Mono", Menlo,
+               Consolas, monospace;
 
   --fs-micro:   0.75rem;
   --fs-label:   0.875rem;
@@ -699,35 +757,41 @@
 :root[data-theme="web3"] {
   color-scheme: dark;
 
-  --bg-base:         #0d0c0b;
-  --bg-subtle:       #080807;
-  --bg-elevated:     #171513;
-  --bg-card:         #171513;
-  --bg-strong:       #201d1a;
-  --bg-strong-hover: #2a2622;
+  --bg-base:         #050b06;
+  --bg-subtle:       #081007;
+  --bg-elevated:     #0b140c;
+  --bg-card:         #0b140c;
+  --bg-strong:       #12210f;
+  --bg-strong-hover: #1a2f16;
 
-  --border-default: #ffffff1a;
-  --border-strong:  #ffffff2e;
-  --border-hover:   #ffffff42;
+  --border-default: rgba(198, 242, 78, 0.16);
+  --border-strong:  rgba(198, 242, 78, 0.30);
+  --border-hover:   rgba(198, 242, 78, 0.45);
   --border-focus:   #c6f24e;
 
-  --text-bright:     #ffffff;
-  --text-primary:    #f5f2ee;
-  --text-secondary:  #c9c2b8;
-  --text-tertiary:   #9a938a;
-  --text-faint:      #867f76;
+  --text-bright:     #f2fff0;
+  --text-primary:    #e6f5df;
+  --text-secondary:  #9ab89a;
+  --text-tertiary:   #6b8a6b;
+  --text-faint:      #557055;
   --text-quaternary: var(--text-tertiary);
 
   --accent:          #c6f24e;
-  --accent-hover:    #d3f76f;
-  --accent-soft:     #c6f24e1f;
-  --accent-text:     #d4f86a;
-  --accent-contrast: #0d0c0b;
+  --accent-hover:    #d8ff6b;
+  --accent-soft:     rgba(198, 242, 78, 0.14);
+  --accent-text:     #c6f24e;
+  --accent-contrast: #050b06;
   --accent-muted:    var(--accent-soft);
 
-  --success: #5fd39a;
-  --warning: #e3c05c;
-  --danger:  #e8837a;
+  --mint: #00e5a0;
+  --mint-soft: rgba(0, 229, 160, 0.14);
+  --cyan: #00e5ff;
+  --cyan-soft: rgba(0, 229, 255, 0.12);
+
+  --success: #00e5a0;
+  --warning: #ffd60a;
+  --danger:  #ff5c7a;
+  --info: #00e5ff;
 
   --theme-gradient: #c6f24e;
   --ambient-1: #c6f24e14;
@@ -736,6 +800,7 @@
   --shadow-sm: 0 1px 2px #00000066;
   --shadow-md: 0 2px 6px -2px #00000080, 0 14px 34px -14px #000000cc;
   --shadow-lg: 0 4px 12px -4px #0000008c, 0 28px 60px -24px #000000e6;
+  --shadow-glow: 0 0 24px rgba(198, 242, 78, 0.35);
   --shadow-inset: inset 0 1px 0 #ffffff0f;
 }
 
@@ -824,12 +889,16 @@ h1, h2, h3 {
   padding: 12px 22px !important;
   font-weight: 600 !important;
   letter-spacing: -0.01em !important;
-  box-shadow: none !important;
+  box-shadow: var(--shadow-glow) !important;
 }
-.btn-primary:hover { background: var(--accent-hover) !important; }
+.btn-primary:hover {
+  background: var(--accent-hover) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 0 32px rgba(198, 242, 78, 0.5) !important;
+}
 
 .kicker {
-  color: var(--text-tertiary) !important;
+  color: var(--accent-text) !important;
   font-size: 0.6875rem !important;
   letter-spacing: .08em !important;
   font-weight: 500 !important;
@@ -837,9 +906,9 @@ h1, h2, h3 {
 }
 
 .badge-cyan {
-  background: var(--accent-soft) !important;
-  border: 1px solid transparent !important;
-  color: var(--accent-text) !important;
+  background: var(--mint-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--mint) 40%, transparent) !important;
+  color: var(--mint) !important;
   border-radius: 999px !important;
   font-size: 0.6875rem !important;
   letter-spacing: 0 !important;
@@ -851,7 +920,7 @@ h1, h2, h3 {
   height: 6px !important;
 }
 .progress-fill {
-  background: var(--accent) !important;
+  background: linear-gradient(90deg, var(--accent), var(--mint)) !important;
   box-shadow: none !important;
   animation: none !important;
 }
@@ -988,24 +1057,33 @@ h1, h2, h3 {
 }
 
 /* ==========================================================================
-   Suggestion 8 — UI redesign: consolidated landing styles
+   Step 2 — Electric Green design system (Dec 2026)
    --------------------------------------------------------------------------
-   The new landing pieces (StreakPreview, badge ladder, network grid) share
-   these classes so their styling lives in ONE place, using only the tokens
-   already defined above (warm paper, one lime accent, hairline borders).
-   No new colours, no new !important rules.
+   The new landing pieces (StreakPreview, badge ladder, network grid)
+   share these classes so their styling lives in ONE place, using only
+   the tokens defined above.
 
-   Known follow-up, deliberately NOT done in this rebuild: globals.css
-   defines the light/dark :root tokens more than once (base palette +
-   the "Ritual Theme PHASE A + B" block above, which re-defines the same
-   variables). The later block wins, and the effective palette is
-   unchanged (lime #c6f24e, dark #0d0c0b, bone #f7f5f2). Deleting the
-   duplicates would change the theme cascade site-wide and needs a
-   build + visual check before it is safe — the dead nth-child page
-   restructure (old section 7) WAS removed in this rebuild because no
-   page uses that structure any more, and the dark font-smoothing
-   selector was fixed from [data-theme="web3"] (never set) to
-   [data-theme="dark"].
+   Token duplication, deliberately left: globals.css still defines
+   the light/dark :root tokens twice (base palette + the Ritual
+   Theme block). Step 2 made both layers carry IDENTICAL Electric
+   Green values, so they can no longer disagree — but the Ritual
+   block was NOT deleted, because it is load-bearing:
+   - --accent-soft is only defined there, and --accent-muted in the
+     base block is var(--accent-soft) in the Ritual layer; components
+     (gallery, leaderboard, MobileNav, NetworkSelect, NetworkPicker,
+     SwapSection, AppRail, TokenSelect) read var(--accent-muted).
+   - --border-focus is only defined there; section 8 focus-visible
+     reads it. (It also fixes a real bug: the Ritual :root value
+     #12100e used to win in dark mode, making the focus ring
+     invisible on dark; the base block now defines --border-focus
+     per theme: #56700a light / #c6f24e dark.)
+   - --fs-*, --sp-*, --ambient-*, --theme-gradient are defined only
+     there (currently unused by components, kept for scale tokens).
+   Deleting the Ritual block still needs a build + visual check:
+   its bare `:root` selector applies in both themes at lower
+   specificity than :root[data-theme="dark"], so removal changes
+   the cascade for every token it alone defines. Do not delete it
+   without running `npm run build` and checking both themes.
    ========================================================================== */
 
 .streak-preview-card {

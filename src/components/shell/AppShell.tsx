@@ -16,6 +16,10 @@ import SiteFooter from "@/components/SiteFooter";
  * The centre column is the only one that scrolls with the page. The sidebar
  * and the score rail are sticky, so the navigation and the score are always
  * one glance away without repeating them on every card.
+ *
+ * Step 4: a 2px lime→mint→cyan hairline across the top of the centre
+ * column — the same small accent as the landing header and the TodayHero
+ * card. Centre column stays capped at 1240px.
  */
 export default function AppShell({
   children,
@@ -31,6 +35,14 @@ export default function AppShell({
         <AppRail />
 
         <div className="flex-1 min-w-0 flex flex-col">
+          <div
+            aria-hidden
+            className="h-[2px] shrink-0"
+            style={{
+              background:
+                "linear-gradient(90deg, var(--accent), var(--mint), var(--cyan))",
+            }}
+          />
           <MobileNav />
 
           <main

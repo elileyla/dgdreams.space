@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 /**
  * BentoCard — the unit of the grid under the hero.
  *
- * One hairline border, one flat surface, optional accent corner. No glow,
- * no tilt, no gradient.
+ * One hairline border, one flat surface. Step 4: the icon sits in a
+ * lime-soft chip, and the border brightens on hover. No glow, no tilt,
+ * no gradient on the surface itself.
  */
 export function BentoCard({
   title,
@@ -23,15 +24,20 @@ export function BentoCard({
 }) {
   return (
     <section
-      className={`flex flex-col rounded-[20px] overflow-hidden ${className}`}
+      className={`flex flex-col rounded-[20px] overflow-hidden border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors ${className}`}
       style={{
         background: "var(--bg-card)",
-        border: "1px solid var(--border-default)",
       }}
     >
-      <header className="flex items-center gap-2 px-5 pt-5 pb-3">
+      <header className="flex items-center gap-2.5 px-5 pt-5 pb-3">
         {icon ? (
-          <span className="flex items-center" style={{ color: "var(--text-tertiary)" }}>
+          <span
+            className="flex items-center justify-center w-7 h-7 rounded-[8px] shrink-0"
+            style={{
+              background: "var(--accent-soft)",
+              color: "var(--accent-text)",
+            }}
+          >
             {icon}
           </span>
         ) : null}
@@ -55,7 +61,7 @@ export function BentoGrid({
 }) {
   return (
     <div
-      className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 ${className}`}
+      className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 ${className}`}
     >
       {children}
     </div>

@@ -107,7 +107,7 @@ export default function SiteHeader() {
           transition: "box-shadow .25s ease",
         }}
       >
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-4 px-5 sm:px-6">
           <BrandLockup wordmarkClassName="hidden sm:inline" />
 
           {/* Centre: destinations, optically centred regardless of the two
@@ -129,8 +129,11 @@ export default function SiteHeader() {
                   aria-current={active ? "page" : undefined}
                   className="rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors"
                   style={{
-                    background: active ? "var(--bg-strong)" : "transparent",
-                    color: active ? "var(--text-bright)" : "var(--text-secondary)",
+                    background: active ? "var(--accent-soft)" : "transparent",
+                    border: active
+                      ? "1px solid color-mix(in srgb, var(--accent) 40%, transparent)"
+                      : "1px solid transparent",
+                    color: active ? "var(--accent-text)" : "var(--text-secondary)",
                   }}
                 >
                   {link.label}
@@ -174,7 +177,7 @@ export default function SiteHeader() {
           className="pointer-events-none absolute inset-x-0 -bottom-px h-px"
           style={{
             background:
-              "linear-gradient(90deg, transparent 8%, color-mix(in srgb, var(--accent) 55%, transparent) 50%, transparent 92%)",
+              "linear-gradient(90deg, transparent 8%, color-mix(in srgb, var(--accent) 55%, transparent) 40%, color-mix(in srgb, var(--mint) 55%, transparent) 60%, transparent 92%)",
           }}
         />
       </div>

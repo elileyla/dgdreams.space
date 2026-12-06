@@ -44,6 +44,12 @@ interface TodayHeroProps {
  * Date, the streak in a ring, the week strip, one segmented control for the
  * three missions, one lime button. Everything else on the page is a
  * consequence of what happens here.
+ *
+ * Step 4: a lime→mint→cyan hairline across the top of the card — the same
+ * small accent the landing header uses — and the ring/segmented control
+ * now glow. The date stays in Manrope: Monoton at this size would be
+ * illegible, so the neon accent is reserved for the hero word on the
+ * landing page, not for dates or labels here.
  */
 export default function TodayHero({ variant = "full" }: TodayHeroProps) {
   const { isConnected } = useAccount();
@@ -105,6 +111,14 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
       }}
       aria-label="Today"
     >
+      <div
+        aria-hidden
+        className="h-[3px] shrink-0"
+        style={{
+          background:
+            "linear-gradient(90deg, var(--accent), var(--mint), var(--cyan))",
+        }}
+      />
       <div className="p-5 sm:p-7 lg:p-9 h-full flex flex-col">
         {/* ── date row ── */}
         <div className="flex items-start justify-between gap-4 flex-wrap">

@@ -34,6 +34,10 @@ const COLLAPSE_STORE = "dgdreams-sidebar-collapsed";
  * The groups come straight from src/lib/nav.ts, so the desktop sidebar and
  * the phone "More" sheet still read the same menu. Predictions stays out:
  * /litvm-market only redirects to /dashboard.
+ *
+ * Step 4: the active nav item is lime-soft with a lime border (was a full
+ * lime fill), and group labels use the .kicker's lime mono instead of a
+ * faint override — the same active treatment as the network chips.
  */
 
 /** The collapse toggle — one button, both directions. */
@@ -82,7 +86,9 @@ function RailWallet() {
       aria-label={connected ? "Disconnect wallet" : "Connect wallet"}
       className="flex items-center justify-center w-10 h-10 rounded-[12px] transition-colors hover:bg-[var(--bg-strong)]"
       style={{
-        border: "1px solid var(--border-default)",
+        border: isConnected
+          ? "1px solid color-mix(in srgb, var(--accent) 40%, transparent)"
+          : "1px solid var(--border-strong)",
         background: isConnected ? "var(--accent-muted)" : "transparent",
         color: isConnected ? "var(--text-bright)" : "var(--text-tertiary)",
       }}
@@ -122,7 +128,9 @@ function SidebarWallet() {
       aria-label={connected ? "Disconnect wallet" : "Connect wallet"}
       className="flex w-full items-center gap-2.5 px-3 h-11 rounded-[12px] text-[12px] font-medium transition-colors hover:bg-[var(--bg-strong)]"
       style={{
-        border: "1px solid var(--border-default)",
+        border: connected
+          ? "1px solid color-mix(in srgb, var(--accent) 40%, transparent)"
+          : "1px solid var(--border-strong)",
         background: connected ? "var(--accent-muted)" : "transparent",
         color: "var(--text-primary)",
       }}
@@ -252,13 +260,16 @@ export default function AppRail() {
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
-  // One sidebar link. Expanded it is a full row — icon, label, and a lime
-  // pill when active, so "where am I" reads at a glance. Collapsed it is
-  // the old 40px icon square with the label as a tooltip, and the same
-  // lime fill when active — one signal, not two.
+  // One sidebar link. Expanded it is a full row — icon, label, and a
+  // lime-soft fill with a lime border when active, so "where am I" reads
+  // at a glance. Collapsed it is the old 40px icon square with the label
+  // as a tooltip, and the same lime-soft treatment when active — one
+  // signal, not two. (Matches .nav-item.active in globals.css.)
   const renderLink = (item: NavItem, { quiet = false } = {}) => {
     const Icon = item.icon;
     const active = isActive(item.href);
+    const activeBorder =
+      "1px solid color-mix(in srgb, var(--accent) 40%, transparent)";
     if (collapsed) {
       return (
         <Link
@@ -269,9 +280,10 @@ export default function AppRail() {
           title={item.label}
           className="group relative flex items-center justify-center w-10 h-10 rounded-[12px] transition-colors"
           style={{
-            background: active ? "var(--accent)" : "transparent",
+            background: active ? "var(--accent-muted)" : "transparent",
+            border: active ? activeBorder : "1px solid transparent",
             color: active
-              ? "var(--accent-contrast)"
+              ? "var(--text-bright)"
               : quiet
                 ? "var(--text-faint)"
                 : "var(--text-tertiary)",
@@ -293,9 +305,10 @@ export default function AppRail() {
           active ? "" : "hover:bg-[var(--bg-strong)]"
         }`}
         style={{
-          background: active ? "var(--accent)" : "transparent",
+          background: active ? "var(--accent-muted)" : "transparent",
+          border: active ? activeBorder : "1px solid transparent",
           color: active
-            ? "var(--accent-contrast)"
+            ? "var(--text-bright)"
             : quiet
               ? "var(--text-faint)"
               : "var(--text-secondary)",
@@ -307,16 +320,12 @@ export default function AppRail() {
     );
   };
 
-  /** One grouped band: its heading, then its items. */
+  /** One grouped band: its heading, then its items. The heading is the
+      .kicker's lime JetBrains Mono — no faint override. */
   const renderGroup = (group: NavGroup, { quiet = false } = {}) => (
     <div key={group.title} className="flex flex-col gap-0.5">
       {collapsed ? null : (
-        <p
-          className="kicker px-3 pb-1 pt-1"
-          style={{ color: "var(--text-faint)" }}
-        >
-          {group.title}
-        </p>
+        <p className="kicker px-3 pb-1 pt-1">{group.title}</p>
       )}
       {group.items.map((item) => renderLink(item, { quiet }))}
     </div>

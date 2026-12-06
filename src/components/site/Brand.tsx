@@ -5,9 +5,13 @@ import Link from "next/link";
  * The brand, in two pieces.
  *
  * The mark is the v2 "Orbit-D" (see scripts/build-brand-assets.mjs). The
- * wordmark is set in Archivo rather than baked into an SVG: it inherits the
+ * wordmark is set in Manrope rather than baked into an SVG: it inherits the
  * theme's text colour, stays crisp at any size, and never needs a second file
  * per theme.
+ *
+ * Deliberately NOT Monoton: at the 14.5px header size Monoton's neon-tube
+ * strokes go hairline and "DGDREAMS" runs ~110px wide — illegible and
+ * crowding the 64px bar. Monoton lives only in the hero headline accent.
  */
 export function BrandMark({ size = 30 }: { size?: number }) {
   return (

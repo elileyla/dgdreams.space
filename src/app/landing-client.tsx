@@ -14,25 +14,29 @@ import {
   Flame,
   ArrowRight,
   CheckCircle2,
+  ChevronRight,
   Rocket,
   Trophy,
   Wallet,
 } from "lucide-react";
 
 /* -------------------------------------------------------------
-   Landing: hero, the numbers, what it does, how it works, the
-   networks it runs on, and a closing call to action.
+   Landing — Step 3: Electric Green neon restyle, full detail
+   restored. Nothing is dropped or shortened: every section of
+   the previous welcome page is here, in order, with its copy
+   and data intact — hero (3 CTAs), networks, what it does,
+   badge ladder, how it works, final CTA, footer.
 
-   The tone is the same as the app: warm paper, one lime accent,
-   and nothing moving that does not need to move.
+   Neon is applied with Step 2 tokens only (var(--accent),
+   var(--mint), var(--cyan), var(--bg-*), var(--border-*)).
+   No hardcoded old hexes, no new colours.
 
-   Rebuild note — the hero is plain HTML on purpose. The old hero
-   used framer-motion `initial={{ opacity: 0 }}` above the fold, and
-   the motion features load lazily, so the first paint was an empty
-   black page until the animation engine arrived. Nothing above the
-   fold animates in now: the headline, stats and preview render with
-   the server HTML. Below-fold sections are plain too — no entrance
-   animation is worth a blank first paint.
+   The hero is plain HTML on purpose. The old hero used
+   framer-motion `initial={{ opacity: 0 }}` above the fold, and
+   the motion features load lazily, so the first paint was an
+   empty black page until the animation engine arrived. Nothing
+   above the fold animates in now: the headline, stats and
+   preview render with the server HTML.
    ------------------------------------------------------------- */
 
 const features = [
@@ -40,16 +44,25 @@ const features = [
     icon: Globe,
     title: `${NETWORK_COUNT} networks, one place`,
     desc: "Run the same daily rituals on Ethereum, Base, Arbitrum, BNB Chain, GenLayer and more without switching apps.",
+    detail: "15 mainnet + 6 testnet — one wallet, no switching apps.",
+    href: "#networks",
+    link: "View networks",
   },
   {
     icon: Flame,
     title: "Streaks that pay off",
     desc: "Keep a daily streak. Finish all three missions in a day to mint a soulbound badge — Bronze from day one — that climbs to Legend as the streak grows.",
+    detail: "Bronze day 1 · Silver 7 · Gold 30 · Diamond 100 · Legend 365",
+    href: "#badges",
+    link: "See the badge ladder",
   },
   {
     icon: Rocket,
     title: "6-in-1 runner",
     desc: "Check-in, GM and GN plus three deploys in one click — about 69% less gas than running them separately.",
+    detail: "3 missions + 3 deploys, signed one after another.",
+    href: "/tasks",
+    link: "Open the ritual",
   },
 ];
 
@@ -92,6 +105,20 @@ const networks = ALL_NETWORKS.map((n) => ({
   cheapest: CHEAPEST_CHAIN_IDS.has(n.id),
 }));
 
+/* A short neon hairline under a section heading: lime → mint → clear. */
+function NeonRule({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`mx-auto mt-5 h-px w-24 ${className}`}
+      style={{
+        background:
+          "linear-gradient(90deg, transparent, var(--accent), var(--mint), transparent)",
+      }}
+    />
+  );
+}
+
 export default function LandingPage() {
   return (
     <div
@@ -101,21 +128,54 @@ export default function LandingPage() {
       <SiteHeader />
 
       {/* Hero — two columns on desktop, copy left, live streak preview
-          right. Plain elements: no entrance animation above the fold. */}
+          right. Plain elements: no entrance animation above the fold.
+          Ambient neon glows sit behind the content (decorative only,
+          pointer-events none) and use only Step 2 soft tokens. */}
       <section className="relative z-10 px-6 pt-14 sm:pt-20 pb-14">
-        <div className="mx-auto grid max-w-[1240px] items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div
+            className="absolute -top-32 left-[8%] h-72 w-72 rounded-full"
+            style={{
+              background:
+                "radial-gradient(closest-side, var(--accent-soft), transparent)",
+            }}
+          />
+          <div
+            className="absolute top-24 right-[4%] h-80 w-80 rounded-full"
+            style={{
+              background:
+                "radial-gradient(closest-side, var(--mint-soft), transparent)",
+            }}
+          />
+          <div
+            className="absolute bottom-0 left-[38%] h-64 w-64 rounded-full"
+            style={{
+              background:
+                "radial-gradient(closest-side, var(--cyan-soft), transparent)",
+            }}
+          />
+        </div>
+        <div className="relative mx-auto grid max-w-[1240px] items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
             <span
               className="inline-flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full text-[14px] font-medium"
               style={{
                 background: "var(--bg-card)",
-                border: "1px solid var(--border-default)",
+                border: "1px solid var(--border-strong)",
                 color: "var(--text-secondary)",
+                boxShadow: "0 0 20px rgba(198, 242, 78, 0.12)",
               }}
             >
               <span
                 className="inline-flex items-center justify-center w-5 h-5 rounded-full"
-                style={{ background: "var(--accent)", color: "var(--accent-contrast)" }}
+                style={{
+                  background: "var(--accent)",
+                  color: "var(--accent-contrast)",
+                  boxShadow: "0 0 12px rgba(198, 242, 78, 0.7)",
+                }}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-contrast)]" />
               </span>
@@ -128,7 +188,35 @@ export default function LandingPage() {
             >
               Your daily
               <br />
-              <span className="mark">on-chain habit</span>
+              {/* "on-chain" is the neon-sign accent (Monoton): solid lime
+                  + glow, no gradient fill — a gradient background-clip
+                  fill would fight the text-shadow. Monoton's advance is
+                  very wide, so it runs at 0.62em to share the line with
+                  "habit"; "habit" keeps the lime→mint gradient. */}
+              <span
+                className="font-neon"
+                style={{
+                  color: "var(--accent)",
+                  fontSize: "0.62em",
+                  letterSpacing: "0.01em",
+                  whiteSpace: "nowrap",
+                  textShadow:
+                    "0 0 16px rgba(198, 242, 78, 0.55), 0 0 44px rgba(198, 242, 78, 0.28)",
+                }}
+              >
+                on-chain
+              </span>{" "}
+              <span
+                style={{
+                  background:
+                    "linear-gradient(90deg, var(--accent), var(--mint))",
+                  WebkitBackgroundClip: "text",
+                  backgroundClip: "text",
+                  color: "transparent",
+                }}
+              >
+                habit
+              </span>
             </h1>
 
             <p
@@ -139,7 +227,7 @@ export default function LandingPage() {
               networks, keep a streak and unlock soulbound badges.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center gap-3">
+            <div className="flex flex-col sm:flex-row flex-wrap items-center gap-3">
               <Link href="/dashboard" className="btn-primary w-full sm:w-auto">
                 Start your streak
                 <ArrowRight className="w-4 h-4" />
@@ -147,10 +235,28 @@ export default function LandingPage() {
               <a href="#how" className="btn-ghost w-full sm:w-auto">
                 How it works
               </a>
+              <a href="#networks" className="btn-ghost w-full sm:w-auto">
+                View networks
+              </a>
             </div>
+            <p
+              className="mt-4 text-[13px]"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              Free to use — you only pay network gas. No account, no email.
+              Just a wallet.
+            </p>
 
             {/* The numbers */}
-            <div className="grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-lg mt-12">
+            <div
+              aria-hidden
+              className="mt-12 h-px w-full max-w-lg"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent, var(--accent), var(--mint), transparent)",
+              }}
+            />
+            <div className="grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-lg mt-6">
               {[
                 { value: String(NETWORK_COUNT), label: "Networks" },
                 { value: "3", label: "Daily rituals" },
@@ -175,64 +281,79 @@ export default function LandingPage() {
       </section>
 
       {/* The networks — an informative grid, not a static strip.
-          Real chain colour, Mainnet/Testnet, cheapest highlighted. */}
+          Each chip leads with the project's real logo (24px, from
+          public/logos/ via ALL_NETWORKS), then the name, Mainnet/Testnet,
+          and the mint "Cheapest" pill on Arbitrum + OP only. */}
       <section id="networks" className="relative z-10 py-14 px-6">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-[1240px] mx-auto">
           <p className="kicker text-center mb-2">Runs on</p>
           <h2
             className="text-center text-[20px] sm:text-[32px] font-bold mb-3"
             style={{ color: "var(--text-bright)" }}
           >
-            {NETWORK_COUNT} networks, one wallet
+            Pick a chain. Keep it cheap.
           </h2>
           <p className="text-center text-[14px] mb-8" style={{ color: "var(--text-secondary)" }}>
             Arbitrum and OP are the cheapest — a full 6-in-1 run costs well
             under a cent, so they are the best place to start.
           </p>
+          <NeonRule className="mb-8" />
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {networks.map((n) => (
               <li
                 key={n.name}
-                className="surface flex items-center gap-2 px-3 py-2.5 text-[14px] font-medium min-w-0"
+                className="surface flex items-center gap-2.5 px-3 py-3 text-[14px] font-medium min-w-0 transition-colors hover:border-[var(--border-hover)]"
                 style={{ color: "var(--text-secondary)" }}
                 title={n.name}
               >
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ background: n.color }}
-                  aria-hidden
-                />
                 {n.logo ? (
                   <Image
                     src={n.logo}
-                    alt=""
-                    width={16}
-                    height={16}
+                    alt={`${n.name} logo`}
+                    width={24}
+                    height={24}
                     // Both dimensions pinned so a non-square intrinsic ratio
                     // (GenLayer's viewBox is 97.76 x 91.93) can never trip
                     // next/image's "width or height modified" layout warning.
-                    style={{ objectFit: "contain", width: "16px", height: "16px" }}
+                    // The real project logo leads the chip at 24px; the old
+                    // coloured dot is gone — the logo is the identifier.
+                    className="shrink-0 rounded-full"
+                    style={{ objectFit: "contain", width: "24px", height: "24px" }}
                     onError={(e) => {
                       (e.target as HTMLImageElement).style.display = "none";
                     }}
                   />
                 ) : null}
                 <span className="truncate">{n.name}</span>
-                <span
-                  className="ml-auto shrink-0 text-[12px]"
-                  style={{ color: n.cheapest ? "var(--accent-text)" : "var(--text-faint)" }}
-                >
-                  {n.cheapest ? "Cheapest" : n.type}
-                </span>
+                {n.cheapest ? (
+                  <span className="badge-mint ml-auto shrink-0">Cheapest</span>
+                ) : (
+                  <span
+                    className="ml-auto shrink-0 text-[12px]"
+                    style={{ color: "var(--text-faint)" }}
+                  >
+                    {n.type}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
+          <p className="mt-6 text-center">
+            <Link
+              href="/tasks"
+              className="inline-flex items-center gap-1 text-[14px] font-medium"
+              style={{ color: "var(--mint)" }}
+            >
+              Run transactions
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          </p>
         </div>
       </section>
 
       {/* What it does */}
       <section className="relative z-10 py-14 px-6">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-[1240px] mx-auto">
           <div className="text-center mb-12">
             <p className="kicker mb-3">What it does</p>
             <h2
@@ -244,6 +365,7 @@ export default function LandingPage() {
             <p className="text-[16px]" style={{ color: "var(--text-secondary)" }}>
               A daily routine that is quick to finish and easy to keep.
             </p>
+            <NeonRule />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -255,8 +377,8 @@ export default function LandingPage() {
                     className="inline-flex items-center justify-center w-10 h-10 rounded-[12px] mb-5"
                     style={{
                       background: "var(--bg-subtle)",
-                      border: "1px solid var(--border-default)",
-                      color: "var(--text-secondary)",
+                      border: "1px solid var(--border-strong)",
+                      color: "var(--accent-text)",
                     }}
                   >
                     <Icon className="w-5 h-5" strokeWidth={1.75} />
@@ -273,6 +395,22 @@ export default function LandingPage() {
                   >
                     {f.desc}
                   </p>
+                  <p
+                    className="mt-3 font-mono text-[12px]"
+                    style={{ color: "var(--text-tertiary)" }}
+                  >
+                    {f.detail}
+                  </p>
+                  <p className="mt-4">
+                    <a
+                      href={f.href}
+                      className="inline-flex items-center gap-1 text-[13px] font-medium"
+                      style={{ color: "var(--mint)" }}
+                    >
+                      {f.link}
+                      <ChevronRight className="w-4 h-4" />
+                    </a>
+                  </p>
                 </div>
               );
             })}
@@ -285,8 +423,8 @@ export default function LandingPage() {
           _tierFor): Bronze from a 1-day streak, Silver 7, Gold 30,
           Diamond 100, Legend 365. Mint needs all three missions done
           on the day. */}
-      <section className="relative z-10 py-14 px-6" aria-label="Badge ladder">
-        <div className="max-w-6xl mx-auto">
+      <section id="badges" className="relative z-10 py-14 px-6" aria-label="Badge ladder">
+        <div className="max-w-[1240px] mx-auto">
           <div className="text-center mb-8">
             <p className="kicker mb-3">Soulbound badges</p>
             <h2
@@ -300,14 +438,34 @@ export default function LandingPage() {
               at 7 days, Gold at 30, Diamond at 100, Legend at 365. Badges are
               soulbound, so they stay with your wallet.
             </p>
+            <NeonRule />
           </div>
           <ol className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:gap-4">
             {badgeTiers.map((b) => (
-              <li key={b.name} className="surface p-4 text-center">
+              <li
+                key={b.name}
+                className="surface p-4 text-center"
+                style={
+                  b.active
+                    ? {
+                        borderColor: "var(--border-strong)",
+                        boxShadow: "0 0 24px rgba(198, 242, 78, 0.22)",
+                      }
+                    : undefined
+                }
+              >
                 <span
                   className="badge-tier-dot"
                   data-active={b.active}
-                  style={{ background: b.dot }}
+                  style={{
+                    background: b.dot,
+                    ...(b.active
+                      ? {
+                          boxShadow:
+                            "0 0 12px #c6f24e, 0 0 0 4px var(--accent-muted)",
+                        }
+                      : undefined),
+                  }}
                   aria-hidden
                 />
                 <span className="block font-bold text-[14px]" style={{ color: "var(--text-bright)" }}>
@@ -319,6 +477,13 @@ export default function LandingPage() {
               </li>
             ))}
           </ol>
+          <p
+            className="mt-6 text-center text-[13px]"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            Mint needs all three missions done on the day — Check-in, GM and
+            GN.
+          </p>
         </div>
       </section>
 
@@ -333,6 +498,7 @@ export default function LandingPage() {
             >
               Three steps, every day
             </h2>
+            <NeonRule />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -345,13 +511,18 @@ export default function LandingPage() {
                       className="inline-flex items-center justify-center w-10 h-10 rounded-[12px]"
                       style={{
                         background: "var(--bg-subtle)",
-                        border: "1px solid var(--border-default)",
-                        color: "var(--text-secondary)",
+                        border: "1px solid var(--border-strong)",
+                        color: "var(--accent-text)",
                       }}
                     >
                       <Icon className="w-5 h-5" strokeWidth={1.75} />
                     </span>
-                    <span className="kicker">0{i + 1}</span>
+                    <span
+                      className="font-mono text-[13px] font-semibold"
+                      style={{ color: "var(--mint)" }}
+                    >
+                      0{i + 1}
+                    </span>
                   </div>
                   <h3
                     className="font-bold text-[16px] mb-1.5"
@@ -369,12 +540,23 @@ export default function LandingPage() {
               );
             })}
           </div>
+          <p
+            className="mt-8 text-center text-[13px]"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            A new day starts at 00:00 UTC — the same boundary for every
+            wallet, everywhere.
+          </p>
         </div>
       </section>
 
       {/* CTA */}
       <section className="relative z-10 py-16 px-6">
-        <div className="max-w-3xl mx-auto text-center surface rounded-[24px] p-10 sm:p-14">
+        <div
+          className="max-w-3xl mx-auto text-center surface rounded-[24px] p-10 sm:p-14"
+          style={{ boxShadow: "var(--shadow-glow)" }}
+        >
+          <p className="kicker mb-3">One minute a day</p>
           <h2
             className="text-[20px] sm:text-[32px] font-bold mb-4"
             style={{ color: "var(--text-bright)" }}
@@ -388,13 +570,20 @@ export default function LandingPage() {
             Open the app
             <ArrowRight className="w-4 h-4" />
           </Link>
+          <p
+            className="mt-6 font-mono text-[12px]"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            {NETWORK_COUNT} networks · 15 daily actions · No account, no email.
+            Just a wallet.
+          </p>
         </div>
       </section>
 
       {/* Footer */}
       <footer className="relative z-10 py-8 px-6">
         <div
-          className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 pt-6"
+          className="max-w-[1240px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 pt-6"
           style={{ borderTop: "1px solid var(--border-default)" }}
         >
           <div className="flex items-center gap-2">
@@ -442,6 +631,12 @@ export default function LandingPage() {
             </a>
           </div>
         </div>
+        <p
+          className="max-w-[1240px] mx-auto mt-4 text-center font-mono text-[11px]"
+          style={{ color: "var(--text-faint)" }}
+        >
+          {NETWORK_COUNT} networks · 15 daily actions · Resets 00:00 UTC
+        </p>
       </footer>
     </div>
   );

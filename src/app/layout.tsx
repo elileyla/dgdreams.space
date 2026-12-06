@@ -5,29 +5,38 @@ import "@rainbow-me/rainbowkit/styles.css";
 import { Providers } from "./providers";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import { Manrope, Monoton, JetBrains_Mono } from "next/font/google";
 
 /**
- * Two fonts, two jobs.
+ * Three fonts, three jobs.
  *
- * Archivo is a variable grotesk with a width axis: the UI runs slightly
- * condensed and the big numbers run narrower still, so the whole page reads as
- * one family instead of a headline font fighting a body font.
+ * Manrope is the UI face: headings, body, buttons, labels.
  *
- * IBM Plex Mono is reserved for data — addresses, hashes, counters, timers.
- * Labels, buttons and captions are set in Archivo.
+ * Monoton is the neon-sign accent, used sparingly — the "on-chain" word
+ * in the hero headline only. It has a single weight (400) and very wide
+ * letterforms, so it is never body text and never set small.
+ *
+ * JetBrains Mono is reserved for data — addresses, hashes, counters,
+ * timers — and for the small mono labels (kickers, stat labels).
  */
-const archivo = Archivo({
+const manrope = Manrope({
+  weight: ["400", "500", "600", "700", "800"],
   subsets: ["latin"],
-  variable: "--font-archivo",
+  variable: "--font-manrope",
   display: "swap",
-  axes: ["wdth"],
 });
 
-const plexMono = IBM_Plex_Mono({
-  weight: ["400", "500", "600"],
+const neon = Monoton({
+  weight: ["400"],
   subsets: ["latin"],
-  variable: "--font-plex-mono",
+  variable: "--font-neon",
+  display: "swap",
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
@@ -69,8 +78,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0D0C0B" },
-    { media: "(prefers-color-scheme: light)", color: "#F7F5F2" },
+    { media: "(prefers-color-scheme: dark)", color: "#050B06" },
+    { media: "(prefers-color-scheme: light)", color: "#F2F7EE" },
   ],
 };
 
@@ -90,7 +99,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${archivo.variable} ${plexMono.variable}`}
+      className={`${manrope.variable} ${neon.variable} ${jetBrainsMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />

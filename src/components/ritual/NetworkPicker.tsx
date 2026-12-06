@@ -21,6 +21,10 @@ import {
  * and a dropdown on the counter card — so the same question had three
  * answers. Now the active network is one piece of state, and this sheet is
  * the only place it can be changed.
+ *
+ * Step 4: the real project logos lead at 20px (up from 16px), matching
+ * the logo-led chips on the landing page; the scrim uses the --overlay
+ * token instead of a hardcoded warm dark.
  */
 export function NetworkSheet({
   open,
@@ -41,7 +45,7 @@ export function NetworkSheet({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50"
-            style={{ background: "rgba(12,10,8,.45)" }}
+            style={{ background: "var(--overlay)" }}
             onClick={onClose}
           />
           <m.div
@@ -123,14 +127,14 @@ export function NetworkSheet({
                               }`,
                             }}
                           >
-                            <span className="w-4 h-4 flex-shrink-0">
+                            <span className="w-5 h-5 flex-shrink-0">
                               {n.logo ? (
                                 <Image
                                   src={n.logo}
                                   alt=""
-                                  width={16}
-                                  height={16}
-                                  style={{ objectFit: "contain", width: "16px", height: "16px" }}
+                                  width={20}
+                                  height={20}
+                                  style={{ objectFit: "contain", width: "20px", height: "20px" }}
                                   onError={(e) => {
                                     (e.target as HTMLImageElement).style.display =
                                       "none";
@@ -138,7 +142,7 @@ export function NetworkSheet({
                                 />
                               ) : (
                                 <Globe
-                                  className="w-4 h-4"
+                                  className="w-5 h-5"
                                   style={{ color: "var(--text-faint)" }}
                                 />
                               )}
@@ -196,7 +200,8 @@ export function NetworkSheet({
  * The compact network chip.
  *
  * Shows the active chain and opens the sheet. The brand colour of a network
- * is never used as a background — only the 16px mark carries it.
+ * is never used as a background — only the logo mark carries it, at 20px
+ * since Step 4 (was 16px), logo-led like the landing chips.
  */
 export function NetworkChip({
   className = "",
@@ -221,20 +226,20 @@ export function NetworkChip({
           background: "var(--bg-card)",
         }}
       >
-        <span className="w-4 h-4 flex-shrink-0">
+        <span className="w-5 h-5 flex-shrink-0">
           {active?.logo ? (
             <Image
               src={active.logo}
               alt=""
-              width={16}
-              height={16}
-              style={{ objectFit: "contain", width: "16px", height: "16px" }}
+              width={20}
+              height={20}
+              style={{ objectFit: "contain", width: "20px", height: "20px" }}
               onError={(e) => {
                 (e.target as HTMLImageElement).style.display = "none";
               }}
             />
           ) : (
-            <Globe className="w-4 h-4" style={{ color: "var(--text-faint)" }} />
+            <Globe className="w-5 h-5" style={{ color: "var(--text-faint)" }} />
           )}
         </span>
         {showName ? (

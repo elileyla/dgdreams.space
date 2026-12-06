@@ -25,9 +25,10 @@ const ALL: NetworkConfig[] = ALL_NETWORKS;
  * sheet — that is a deliberate choice, not a browse. So there is still
  * exactly one answer to "which network am I on?", with two doors into it.
  *
- * A brand colour is only ever a 16px mark, never a tinted background: twenty
- * tinted squares is most of the noise on the page. The active one is marked by
- * a stronger border and a filled dot, so it reads at a glance without colour.
+ * Step 4: the real project logo leads each chip at 24px (was 14px), the
+ * way it does on the landing page — no coloured dot, no tinted background.
+ * The active chip is lime-soft with a lime border, matching the sidebar's
+ * active nav item.
  */
 export default function NetworkStatusCard() {
   const { activeChainId, selectNetwork, switching } = useActiveNetwork();
@@ -78,25 +79,27 @@ export default function NetworkStatusCard() {
                     ? `Switch to ${n.name}`
                     : `${n.name} — no NikBase contract yet`
                 }
-                className="flex items-center gap-1.5 pl-1.5 pr-2.5 py-1.5 rounded-[10px] text-[12px] transition-colors disabled:cursor-wait"
+                className="flex items-center gap-2 pl-2 pr-3 py-2 rounded-[10px] text-[12px] transition-colors disabled:cursor-wait"
                 style={{
-                  background: isActive ? "var(--bg-strong)" : "transparent",
+                  background: isActive ? "var(--accent-muted)" : "transparent",
                   border: `1px solid ${
-                    isActive ? "var(--border-strong)" : "var(--border-default)"
+                    isActive
+                      ? "color-mix(in srgb, var(--accent) 40%, transparent)"
+                      : "var(--border-default)"
                   }`,
                   color: isActive ? "var(--text-bright)" : "var(--text-tertiary)",
                   fontWeight: isActive ? 600 : 500,
                 }}
               >
                 {isSwitching ? (
-                  <span className="w-4 h-4 flex items-center justify-center flex-shrink-0">
+                  <span className="w-6 h-6 flex items-center justify-center flex-shrink-0">
                     <Loader2
-                      className="w-3.5 h-3.5 animate-spin"
+                      className="w-4 h-4 animate-spin"
                       style={{ color: "var(--text-tertiary)" }}
                     />
                   </span>
                 ) : (
-                  <NetworkMark network={n} size={14} />
+                  <NetworkMark network={n} size={24} />
                 )}
 
                 {n.shortName}
@@ -119,7 +122,7 @@ export default function NetworkStatusCard() {
       <Link
         href="/run"
         className="mt-4 inline-flex items-center gap-1 text-[14px] font-medium hover:underline"
-        style={{ color: "var(--text-secondary)" }}
+        style={{ color: "var(--mint)" }}
       >
         Run transactions
         <ChevronRight className="w-3.5 h-3.5" />

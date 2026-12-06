@@ -22,6 +22,8 @@ interface SegmentedControlProps<T extends string> {
  *
  * One pill, one selection, one lime fill. The selected segment gets the
  * accent and black text — the accent is a fill here, never small type.
+ * Step 4: the active pill carries the same soft glow as the primary
+ * button, so the selection reads as the neon control on the page.
  */
 export default function SegmentedControl<T extends string>({
   options,
@@ -51,7 +53,10 @@ export default function SegmentedControl<T extends string>({
               <m.span
                 layoutId={reduced ? undefined : `${groupId}-pill`}
                 className="absolute inset-0 rounded-full"
-                style={{ background: "var(--accent)" }}
+                style={{
+                  background: "var(--accent)",
+                  boxShadow: "var(--shadow-glow)",
+                }}
                 transition={{ type: "spring", stiffness: 380, damping: 32 }}
               />
             )}
