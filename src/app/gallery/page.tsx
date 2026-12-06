@@ -255,7 +255,7 @@ function GenLayerBadgeCard({ network, address, onState, onMinted }: BadgeCardPro
   if (!hasContract) {
     return (
       <div
-        className="rounded-[16px] p-4 flex flex-col items-center gap-2 opacity-60"
+        className="rounded-[20px] p-5 flex flex-col items-center gap-2 opacity-60"
         style={{ background: "var(--bg-card)", border: "1px dashed var(--border-default)" }}
       >
         <span
@@ -279,15 +279,15 @@ function GenLayerBadgeCard({ network, address, onState, onMinted }: BadgeCardPro
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className="rounded-[16px] p-4 flex flex-col items-center gap-2.5"
+      className="rounded-[20px] p-5 flex flex-col items-center gap-3"
       style={{
         background: "var(--bg-card)",
-        border: `1px solid ${hasAny ? network.color || "var(--border-default)" : "var(--border-default)"}`,
-        boxShadow: hasAny ? `0 0 0 1px ${network.color || "transparent"}22` : undefined,
+        border: hasAny ? "1px solid var(--accent)" : "1px solid var(--border-default)",
+        boxShadow: hasAny ? "0 0 24px rgba(198, 242, 78, 0.16), 0 0 0 1px rgba(198, 242, 78, 0.30)" : undefined,
       }}
     >
       <div
-        className="flex items-center justify-center w-14 h-14 rounded-full overflow-hidden"
+        className="flex items-center justify-center w-16 h-16 rounded-full overflow-hidden"
         style={{ background: "var(--bg-strong)" }}
         title={network.name}
       >
@@ -299,10 +299,10 @@ function GenLayerBadgeCard({ network, address, onState, onMinted }: BadgeCardPro
           alt={network.shortName}
           width={96}
           height={96}
-          sizes="32px"
+          sizes="40px"
           quality={80}
           loading="lazy"
-          className="w-8 h-8 object-contain"
+          className="w-10 h-10 object-contain"
           draggable={false}
         />
       </div>
@@ -318,7 +318,7 @@ function GenLayerBadgeCard({ network, address, onState, onMinted }: BadgeCardPro
 
       {hasAny ? (
         <span
-          className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
+          className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full"
           style={{ background: "var(--accent-muted)", color: "var(--accent-text)" }}
           title={`${count} soulbound badge${count === 1 ? "" : "s"} — they stay with this wallet`}
         >
@@ -347,8 +347,8 @@ function GenLayerBadgeCard({ network, address, onState, onMinted }: BadgeCardPro
           }
           className="text-[12px] font-semibold px-3 py-1.5 rounded-full transition-opacity hover:opacity-80 disabled:opacity-40"
           style={{
-            background: network.color || "var(--bg-strong)",
-            color: network.color ? "#0A0E1A" : "var(--text-secondary)",
+            background: "var(--accent)",
+            color: "var(--accent-contrast)",
           }}
         >
           {busy
@@ -478,7 +478,7 @@ function BadgeCard({ network, address, onState, onMinted }: BadgeCardProps) {
   if (!contract) {
     return (
       <div
-        className="rounded-[16px] p-4 flex flex-col items-center gap-2 opacity-60"
+        className="rounded-[20px] p-5 flex flex-col items-center gap-2 opacity-60"
         style={{
           background: "var(--bg-card)",
           border: "1px dashed var(--border-default)",
@@ -505,16 +505,16 @@ function BadgeCard({ network, address, onState, onMinted }: BadgeCardProps) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
-      className="rounded-[16px] p-4 flex flex-col items-center gap-2.5"
+      className="rounded-[20px] p-5 flex flex-col items-center gap-3"
       style={{
         background: "var(--bg-card)",
-        border: `1px solid ${hasAny ? network.color || "var(--border-default)" : "var(--border-default)"}`,
-        boxShadow: hasAny ? `0 0 0 1px ${network.color || "transparent"}22` : undefined,
+        border: hasAny ? "1px solid var(--accent)" : "1px solid var(--border-default)",
+        boxShadow: hasAny ? "0 0 24px rgba(198, 242, 78, 0.16), 0 0 0 1px rgba(198, 242, 78, 0.30)" : undefined,
       }}
     >
       {/* the logo, framed the way the badge's metadata frames it */}
       <div
-        className="flex items-center justify-center w-14 h-14 rounded-full overflow-hidden"
+        className="flex items-center justify-center w-16 h-16 rounded-full overflow-hidden"
         style={{ background: "var(--bg-strong)" }}
         title={network.name}
       >
@@ -526,10 +526,10 @@ function BadgeCard({ network, address, onState, onMinted }: BadgeCardProps) {
           alt={network.shortName}
           width={96}
           height={96}
-          sizes="32px"
+          sizes="40px"
           quality={80}
           loading="lazy"
-          className="w-8 h-8 object-contain"
+          className="w-10 h-10 object-contain"
           draggable={false}
         />
       </div>
@@ -545,7 +545,7 @@ function BadgeCard({ network, address, onState, onMinted }: BadgeCardProps) {
 
       {hasAny ? (
         <span
-          className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
+          className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full"
           style={{ background: "var(--accent-muted)", color: "var(--accent-text)" }}
           title={`${count} soulbound badge${count === 1 ? "" : "s"} — they stay with this wallet`}
         >
@@ -577,8 +577,8 @@ function BadgeCard({ network, address, onState, onMinted }: BadgeCardProps) {
           }
           className="text-[12px] font-semibold px-3 py-1.5 rounded-full transition-opacity hover:opacity-80 disabled:opacity-40"
           style={{
-            background: network.color || "var(--bg-strong)",
-            color: network.color ? "#0A0E1A" : "var(--text-secondary)",
+            background: "var(--accent)",
+            color: "var(--accent-contrast)",
           }}
         >
           {busy || isPending
@@ -615,6 +615,8 @@ export default function GalleryPage() {
   }, []);
 
   const deployedNetworks = NETWORKS.filter((n) => badgeAddress(n) !== undefined);
+  const mainnets = NETWORKS.filter((n) => !n.isTestnet);
+  const testnets = NETWORKS.filter((n) => n.isTestnet);
   const total = deployedNetworks.length;
   const collected = deployedNetworks.filter((n) => mintedMap[n.id]).length;
   const [collectedMainnet, collectedTestnet] = [
@@ -623,7 +625,7 @@ export default function GalleryPage() {
   ];
 
   const renderGrid = (nets: NetworkConfig[]) => (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
       {nets.map((n) =>
         n.id === 4221 ? (
           <GenLayerBadgeCard key={n.id} network={n} address={address} onState={onState} onMinted={onMinted} />
@@ -677,7 +679,7 @@ export default function GalleryPage() {
                 Chains visited
               </p>
               <p
-                className="mt-0.5 text-[32px] font-bold leading-none tabular-nums"
+                className="mt-0.5 font-mono text-[32px] font-bold leading-none tabular-nums"
                 style={{ color: "var(--text-bright)" }}
               >
                 {collected}
@@ -688,7 +690,7 @@ export default function GalleryPage() {
             </div>
             {isConnected ? (
               <div className="text-right">
-                <p className="text-[12px]" style={{ color: "var(--text-tertiary)" }}>
+                <p className="font-mono text-[12px]" style={{ color: "var(--text-tertiary)" }}>
                   Mainnet {collectedMainnet} · Testnet {collectedTestnet}
                 </p>
                 <p className="text-[12px]" style={{ color: "var(--text-faint)" }}>
@@ -701,32 +703,41 @@ export default function GalleryPage() {
               <button
                 type="button"
                 onClick={() => openConnectModal?.()}
-                className="text-[13px] font-semibold px-4 py-2 rounded-full transition-opacity hover:opacity-80"
-                style={{ background: "var(--accent)", color: "var(--accent-contrast)" }}
+                className="btn-primary"
               >
                 Connect wallet
               </button>
             )}
           </div>
-          <div className="mt-4 h-2 rounded-full overflow-hidden" style={{ background: "var(--bg-strong)" }}>
+          <div className="progress-bar mt-4">
             <div
-              className="h-full rounded-full transition-all duration-500"
+              className="progress-fill"
               style={{
                 width: total === 0 ? "0%" : `${(collected / total) * 100}%`,
-                background: "var(--accent)",
               }}
             />
           </div>
+          {!isConnected ? (
+            <p className="mt-3 text-[12px]" style={{ color: "var(--text-faint)" }}>
+              Connect a wallet to see which badges you&apos;ve already collected — each one mints free,
+              once a day, on its own chain.
+            </p>
+          ) : null}
         </section>
 
         {/* the tour */}
         <div>
-          <p className="kicker">Mainnet</p>
-          <div className="mt-2">{renderGrid(NETWORKS.filter((n) => !n.isTestnet))}</div>
+          <p className="kicker">
+            Mainnet · <span className="font-mono">{mainnets.length} chains</span>
+          </p>
+          <div className="mt-3">{renderGrid(mainnets)}</div>
         </div>
+        <div aria-hidden className="hairline" />
         <div>
-          <p className="kicker">Testnet</p>
-          <div className="mt-2">{renderGrid(NETWORKS.filter((n) => n.isTestnet))}</div>
+          <p className="kicker">
+            Testnet · <span className="font-mono">{testnets.length} chains</span>
+          </p>
+          <div className="mt-3">{renderGrid(testnets)}</div>
         </div>
 
         <p className="text-[12px] text-center" style={{ color: "var(--text-faint)" }}>
