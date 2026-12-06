@@ -168,25 +168,39 @@ export function TasksSection() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* Daily missions hero: title, today's date, the big count and the
-          progress bar — the missions are the whole page now that Swap
-          moved to its own tab. */}
-      <section
-        className="rounded-[20px] p-6 sm:p-8"
+      {/* One frame: Daily missions + Networks + Run all six. A single
+          outer card with the 3px lime→mint→cyan hairline on top (like the
+          dashboard hero); the three sections inside are divided by soft
+          hairlines, not separate floating cards. Counter and Badge stay
+          outside, below the frame. */}
+      <div
+        className="rounded-[20px] overflow-hidden"
         style={{
           background: "var(--bg-card)",
           border: "1px solid var(--border-default)",
         }}
       >
-        <div className="flex items-start justify-between gap-6 flex-wrap">
-          <div className="min-w-0">
-            <p className="kicker mb-2">Terminal</p>
-            <h1
-              className="text-2xl sm:text-3xl font-black tracking-tight"
-              style={{ color: "var(--text-bright)" }}
-            >
-              Daily missions
-            </h1>
+        <div
+          aria-hidden
+          className="h-[3px] shrink-0"
+          style={{
+            background:
+              "linear-gradient(90deg, var(--accent), var(--mint), var(--cyan))",
+          }}
+        />
+
+        {/* 01 · Daily missions hero: title, today's date, the big count
+            and the progress bar. */}
+        <section className="p-6 sm:p-8">
+          <p className="kicker mb-2">01 · Daily missions</p>
+          <div className="flex items-start justify-between gap-6 flex-wrap">
+            <div className="min-w-0">
+              <h1
+                className="text-2xl sm:text-3xl font-black tracking-tight"
+                style={{ color: "var(--text-bright)" }}
+              >
+                Daily missions
+              </h1>
             <p
               className="text-sm mt-2 leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
@@ -244,16 +258,31 @@ export function TasksSection() {
             </span>
           </div>
         </div>
-      </section>
+        </section>
 
-      <NetworkStatusCard />
-      <FiveInOne
-        network={network}
-        isConnected={isConnected}
-        account={address}
-        doneTaskIds={onChainDoneIds}
-        onFinished={() => setProbeNonce((n) => n + 1)}
-      />
+        <div aria-hidden className="hairline" />
+
+        {/* 02 · Networks — the same strip, without its own card chrome. */}
+        <section className="p-6 sm:p-8">
+          <p className="kicker mb-3">02 · Networks</p>
+          <NetworkStatusCard bare />
+        </section>
+
+        <div aria-hidden className="hairline" />
+
+        {/* 03 · Run all six — the runner, without its own card chrome. */}
+        <section className="p-6 sm:p-8">
+          <p className="kicker mb-3">03 · Run all six</p>
+          <FiveInOne
+            flat
+            network={network}
+            isConnected={isConnected}
+            account={address}
+            doneTaskIds={onChainDoneIds}
+            onFinished={() => setProbeNonce((n) => n + 1)}
+          />
+        </section>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         <CounterSolo

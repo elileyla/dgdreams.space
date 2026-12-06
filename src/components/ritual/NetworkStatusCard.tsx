@@ -28,8 +28,11 @@ const ALL: NetworkConfig[] = ALL_NETWORKS;
  * way it does on the landing page — no coloured dot, no tinted background.
  * The active chip is lime-soft with a lime border, matching the sidebar's
  * active nav item.
+ *
+ * `bare` drops the BentoCard chrome so the strip can live inside a larger
+ * frame (the /app frame) without a nested card. Default is false.
  */
-export default function NetworkStatusCard() {
+export default function NetworkStatusCard({ bare = false }: { bare?: boolean }) {
   const { activeChainId, selectNetwork, switching } = useActiveNetwork();
   const [showAll, setShowAll] = useState(false);
 
@@ -39,6 +42,7 @@ export default function NetworkStatusCard() {
 
   return (
     <BentoCard
+      bare={bare}
       title="Networks"
       icon={<Globe className="w-4 h-4" strokeWidth={1.75} />}
       action={

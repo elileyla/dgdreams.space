@@ -88,7 +88,7 @@ const steps = [
   {
     icon: Trophy,
     title: "Keep it up",
-    desc: "Build your streak, mint your badge, climb the leaderboard.",
+    desc: "Build your streak, mint your badge, keep it alive.",
   },
 ];
 
