@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount, useDisconnect } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
-import { Flame, PanelLeftClose, PanelLeftOpen, Wallet } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Wallet } from "lucide-react";
 
 import {
   LEGAL_NAV,
@@ -14,10 +14,8 @@ import {
   type NavGroup,
   type NavItem,
 } from "@/lib/nav";
-import { BADGE_TIERS } from "@/lib/soulbound";
 import { BrandLockup, BrandMark } from "@/components/site/Brand";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
-import { useRitual } from "@/hooks/useRitual";
 
 const COLLAPSE_STORE = "dgdreams-sidebar-collapsed";
 
@@ -26,7 +24,7 @@ const COLLAPSE_STORE = "dgdreams-sidebar-collapsed";
  *
  * Expanded it is 240px wide: the brand and a collapse toggle on top, the
  * navigation in labeled groups (Daily / Tools / Collect / Help & legal),
- * a streak card, and the wallet pinned at the bottom. Collapsed it is the
+ * and the wallet pinned at the bottom. Collapsed it is the
  * old 64px icon rail, so busy pages like Deploy can take the width back.
  * The collapsed choice is remembered in localStorage, like the theme.
  * Below lg the sidebar is hidden entirely — phones keep MobileNav.
@@ -42,9 +40,8 @@ const COLLAPSE_STORE = "dgdreams-sidebar-collapsed";
  * Sidebar redesign: the rail is glass — translucent with an 18px blur
  * and a lime→mint→cyan accent running down its right edge. Nav icons sit
  * in chips, the active row glows with a soft halo and a lit indicator
- * bar, the streak card is glass with a gradient top hairline, and the
- * disconnected wallet button is a glowing lime pill. No new colours,
- * no Monoton — tokens only.
+ * bar, and the disconnected wallet button is a glowing lime pill. No
+ * new colours, no Monoton — tokens only.
  */
 
 /** The collapse toggle — one button, both directions. */
@@ -173,99 +170,6 @@ function SidebarWallet() {
           : "Connect wallet"}
       </span>
     </button>
-  );
-}
-
-/**
- * The streak card.
- *
- * The numbers come from useRitual — the same hook behind TodayHero and
- * ScoreRail, read straight from the NikBase contract — so the sidebar
- * never disagrees with the page. The next tier comes from BADGE_TIERS in
- * src/lib/soulbound.ts (Bronze 1d, Silver 7d, Gold 30d, Diamond 100d,
- * Legend 365d), which matches contracts/SoulboundStreak.sol.
- */
-function SidebarStreak() {
-  const { isConnected } = useAccount();
-  const { streak, doneCount, allDone } = useRitual();
-  const nextTier = BADGE_TIERS.find((tier) => tier.threshold > streak);
-
-  return (
-    <Link
-      href="/dashboard"
-      className="relative block overflow-hidden rounded-[20px] p-4 transition-all duration-200 hover:shadow-[0_0_28px_rgba(198,242,78,0.16)]"
-      style={{
-        background: "color-mix(in srgb, var(--bg-card) 72%, transparent)",
-        border: "1px solid color-mix(in srgb, var(--accent) 28%, transparent)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
-        boxShadow: "0 0 24px rgba(198,242,78,0.08)",
-      }}
-      aria-label={
-        isConnected
-          ? `${streak} day streak, ${doneCount} of 3 missions done today. Open Today.`
-          : "No streak yet. Connect a wallet to start one."
-      }
-    >
-      {/* lime→mint→cyan hairline across the top, like the dashboard hero */}
-      <span
-        aria-hidden
-        className="absolute left-4 right-4 top-0 h-[2px] rounded-full"
-        style={{
-          background:
-            "linear-gradient(90deg, var(--accent), var(--mint), var(--cyan))",
-        }}
-      />
-      <div className="flex items-center gap-2.5">
-        <span
-          className="flex items-center justify-center w-7 h-7 shrink-0 rounded-[9px]"
-          style={{
-            background: "var(--accent-muted)",
-            border:
-              "1px solid color-mix(in srgb, var(--accent) 35%, transparent)",
-            boxShadow: "0 0 14px rgba(198,242,78,0.22)",
-          }}
-        >
-          <Flame
-            className="w-4 h-4"
-            strokeWidth={2}
-            style={{ color: "var(--accent-text)" }}
-          />
-        </span>
-        <span
-          className="text-[14px] font-semibold"
-          style={{ color: "var(--text-bright)" }}
-        >
-          {isConnected ? `${streak}d streak` : "No streak yet"}
-        </span>
-      </div>
-      <p
-        className="mt-1 text-[12px] leading-relaxed"
-        style={{ color: "var(--text-tertiary)" }}
-      >
-        {isConnected
-          ? allDone
-            ? "Today is done. See you tomorrow."
-            : `${doneCount}/3 missions done today`
-          : "Connect a wallet to start a streak."}
-      </p>
-      <div className="mt-3 progress-bar">
-        <div
-          className="progress-fill"
-          style={{
-            width: `${isConnected ? (doneCount / 3) * 100 : 0}%`,
-          }}
-        />
-      </div>
-      <p
-        className="mt-2 text-[12px] font-mono"
-        style={{ color: "var(--text-faint)" }}
-      >
-        {nextTier
-          ? `${nextTier.label} at ${nextTier.threshold}d`
-          : "Legend — top tier"}
-      </p>
-    </Link>
   );
 }
 
@@ -487,11 +391,6 @@ export default function AppRail() {
       {playGroup ? renderGroup(playGroup) : null}
 
       <div className="flex-1" />
-
-      {/* Streak — expanded only; the collapsed rail has no room for it */}
-      {collapsed ? null : <SidebarStreak />}
-
-      <SidebarDivider collapsed={collapsed} />
 
       {/* Help & legal — quiet reference pages, pinned above the controls */}
       {LEGAL_NAV ? renderGroup(LEGAL_NAV, { quiet: true }) : null}
