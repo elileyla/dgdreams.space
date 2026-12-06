@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export interface LogEntry {
@@ -90,14 +89,6 @@ export default function SessionLog({
             No activity yet. Connect a wallet and finish a mission — it will
             show up here.
           </p>
-          <Link
-            href="/tasks"
-            className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium hover:underline"
-            style={{ color: "var(--mint)" }}
-          >
-            Run today&apos;s ritual
-            <span aria-hidden>→</span>
-          </Link>
         </div>
       ) : (
         <ul className="space-y-2">

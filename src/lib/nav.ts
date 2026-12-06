@@ -1,26 +1,27 @@
 import {
   ArrowDownUp,
   BookOpen,
-  CheckCircle2,
   FileText,
   HelpCircle,
   Layers,
-  Play,
   Rocket,
   ShieldCheck,
   SquareTerminal,
   Sunrise,
-  Trophy,
   type LucideIcon,
 } from "lucide-react";
 
 /**
  * The information architecture, in one place.
  *
- * Three destinations in the rail (the daily loop), then everything else
+ * The daily loop is a single destination (Today), then everything else
  * grouped so the rail reads in labeled bands instead of one flat list of
- * twelve icons. The groups drive both the desktop rail and the \"More\" sheet,
+ * icons. The groups drive both the desktop rail and the \"More\" sheet,
  * so the menu is written once and stays in sync.
+ *
+ * The Ritual (/tasks), Ranks (/leaderboard) and Run (/run) pages were
+ * removed — their destinations were deleted from here, not just hidden,
+ * so no link can point at a page that no longer exists.
  */
 
 export interface NavItem {
@@ -44,18 +45,6 @@ export const PRIMARY_NAV: NavItem[] = [
     icon: Sunrise,
     blurb: "Your streak, today's missions, your score",
   },
-  {
-    href: "/tasks",
-    label: "Ritual",
-    icon: CheckCircle2,
-    blurb: "Missions, the 6-in-1 run, your badge",
-  },
-  {
-    href: "/leaderboard",
-    label: "Ranks",
-    icon: Trophy,
-    blurb: "Where you stand",
-  },
 ];
 
 /** Tools — the workbench screens you drive manually. */
@@ -67,12 +56,6 @@ export const TOOL_NAV: NavGroup = {
       label: "Console",
       icon: SquareTerminal,
       blurb: "Missions and swap in one screen",
-    },
-    {
-      href: "/run",
-      label: "Run",
-      icon: Play,
-      blurb: "Missions and deploys, one card at a time",
     },
     {
       href: "/swap",

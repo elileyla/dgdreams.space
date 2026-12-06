@@ -5,7 +5,7 @@ import type { NetworkConfig } from "@/config/chains";
  *
  * A badge is minted after all three daily missions land on a network, and it
  * upgrades as the streak grows. The addresses live here so the "Today" page
- * and the ritual page read the same contract.
+ * and the gallery read the same contract.
  *
  * Mint rule and tier thresholds match the contract
  * (contracts/SoulboundStreak.sol): mint needs a live streak of at least 1

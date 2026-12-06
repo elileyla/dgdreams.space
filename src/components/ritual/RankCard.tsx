@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useAccount } from "wagmi";
-import { ChevronRight, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 
 import { BentoCard } from "@/components/ui/Bento";
 import { useRitual } from "@/hooks/useRitual";
@@ -89,15 +88,6 @@ export default function RankCard() {
           </p>
         </div>
       )}
-
-      <Link
-        href="/leaderboard"
-        className="mt-4 inline-flex items-center gap-1 text-[14px] font-medium hover:underline"
-        style={{ color: "var(--mint)" }}
-      >
-        Full leaderboard
-        <ChevronRight className="w-3.5 h-3.5" />
-      </Link>
     </BentoCard>
   );
 }

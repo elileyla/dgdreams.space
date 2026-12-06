@@ -33,7 +33,7 @@ const faqs = [
     items: [
       { q: "How do I earn points?", a: "Each day's three missions are worth points: Check-in 15, GM 25 and GN 25 — 65 points for a full day. Streaks don't add points; they climb your soulbound badge tier (Bronze from day 1, Silver at 7 days, Gold at 30, Diamond at 100, Legend at 365)." },
       { q: "What is the streak system?", a: "Your streak tracks consecutive days of on-chain activity. Finish all three missions in a day and your streak grows by one. A 1-day streak mints the Bronze soulbound badge; the tier climbs with the streak — Silver at 7 days, Gold at 30, Diamond at 100, Legend at 365. Streaks are tracked per wallet on the NikBase contract, and the day rolls over at 00:00 UTC." },
-      { q: "How are points calculated?", a: "Points are the three missions added up — Check-in 15, GM 25, GN 25, 65 for a full day. Your totals are ranked on the Leaderboard page." },
+      { q: "How are points calculated?", a: "Points are the three missions added up — Check-in 15, GM 25, GN 25, 65 for a full day. Your totals are ranked on the streak board." },
     ],
   },
   {
@@ -42,7 +42,7 @@ const faqs = [
     color: "var(--accent-text)",
     items: [
       { q: "What are daily tasks?", a: "Daily tasks are on-chain actions you perform on supported networks. Each network has 3 tasks per day: Daily Check-In, GM and GN. Complete all 3 to mark the day as done. Tasks are interactions with NikBase contracts." },
-      { q: "How do I start a task?", a: "Go to /tasks, pick a network in the hero, and press Run on each mission — Check in, GM, then GN. You must be connected to the correct network." },
+      { q: "How do I start a task?", a: "Open the dashboard, pick a network in the hero, and press Run on each mission — Check in, GM, then GN. You must be connected to the correct network." },
       { q: "What happens if I switch networks?", a: "You can switch networks at any time. Your progress is saved per network. Each network has its own 3-task counter and streak." },
     ],
   },

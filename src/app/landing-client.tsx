@@ -61,7 +61,7 @@ const features = [
     title: "6-in-1 runner",
     desc: "Check-in, GM and GN plus three deploys in one click — about 69% less gas than running them separately.",
     detail: "3 missions + 3 deploys, signed one after another.",
-    href: "/tasks",
+    href: "/dashboard",
     link: "Open the ritual",
   },
 ];
@@ -338,16 +338,6 @@ export default function LandingPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-center">
-            <Link
-              href="/tasks"
-              className="inline-flex items-center gap-1 text-[14px] font-medium"
-              style={{ color: "var(--mint)" }}
-            >
-              Run transactions
-              <ChevronRight className="w-4 h-4" />
-            </Link>
-          </p>
         </div>
       </section>
 

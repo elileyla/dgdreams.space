@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ChevronRight, Globe, Loader2 } from "lucide-react";
+import { Globe, Loader2 } from "lucide-react";
 
 import { BentoCard } from "@/components/ui/Bento";
 import { NetworkMark } from "@/components/ritual/NetworkPicker";
@@ -118,15 +117,6 @@ export default function NetworkStatusCard() {
           );
         })}
       </ul>
-
-      <Link
-        href="/run"
-        className="mt-4 inline-flex items-center gap-1 text-[14px] font-medium hover:underline"
-        style={{ color: "var(--mint)" }}
-      >
-        Run transactions
-        <ChevronRight className="w-3.5 h-3.5" />
-      </Link>
     </BentoCard>
   );
 }

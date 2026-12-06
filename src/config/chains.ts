@@ -620,11 +620,11 @@ export function getNetworkConfig(chainId: number): NetworkConfig | undefined {
 
 /**
  * The one list every surface renders from — landing grid, dashboard
- * network card, network picker sheet, leaderboard filter.
+ * network card, network picker sheet.
  *
  * 15 mainnet + 6 testnet = 21. Never hard-code a network count in UI copy;
- * use NETWORK_COUNT (or ALL_NETWORKS.length) so the landing, dashboard
- * and leaderboard can never disagree again.
+ * use NETWORK_COUNT (or ALL_NETWORKS.length) so the landing and dashboard
+ * can never disagree again.
  */
 export const ALL_NETWORKS: NetworkConfig[] = [
   ...mainnetNetworks,

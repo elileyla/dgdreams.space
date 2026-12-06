@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useAccount, useReadContract } from "wagmi";
 import { isAddress } from "viem";
-import { Award, ChevronRight } from "lucide-react";
+import { Award } from "lucide-react";
 
 import { BentoCard } from "@/components/ui/Bento";
 import { useActiveNetwork } from "@/lib/activeNetwork";
@@ -21,7 +20,7 @@ import { getNetworkConfig } from "@/config/chains";
  *
  * A soulbound badge is minted once all three daily missions land on a
  * network, and it climbs a tier as the streak grows. The card only reports
- * state — the mint itself lives on the ritual page.
+ * state — the missions themselves run from the dashboard.
  */
 export default function BadgeCard() {
   const { address, isConnected, chainId } = useAccount();
@@ -109,15 +108,6 @@ export default function BadgeCard() {
           </p>
         </div>
       )}
-
-      <Link
-        href="/tasks"
-        className="mt-4 inline-flex items-center gap-1 text-[14px] font-medium hover:underline"
-        style={{ color: "var(--mint)" }}
-      >
-        Open the ritual
-        <ChevronRight className="w-3.5 h-3.5" />
-      </Link>
     </BentoCard>
   );
 }

@@ -7,11 +7,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     "",
     "/dashboard",
-    "/tasks",
     "/gallery",
     "/app",
-    "/run",
-    "/leaderboard",
     "/sybil",
     "/swap",
     "/deploy",
@@ -23,7 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return routes.map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: now,
-    changeFrequency: route === "" || route === "/dashboard" || route === "/leaderboard" ? "daily" : "weekly",
+    changeFrequency: route === "" || route === "/dashboard" ? "daily" : "weekly",
     priority: route === "" ? 1.0 : route === "/dashboard" ? 0.9 : 0.7,
   }));
 }

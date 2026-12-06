@@ -165,7 +165,7 @@ function SidebarStreak() {
 
   return (
     <Link
-      href="/tasks"
+      href="/dashboard"
       className="block rounded-[16px] p-4 transition-colors hover:bg-[var(--bg-strong)]"
       style={{
         background: "var(--bg-card)",
@@ -173,7 +173,7 @@ function SidebarStreak() {
       }}
       aria-label={
         isConnected
-          ? `${streak} day streak, ${doneCount} of 3 missions done today. Open the ritual.`
+          ? `${streak} day streak, ${doneCount} of 3 missions done today. Open Today.`
           : "No streak yet. Connect a wallet to start one."
       }
     >

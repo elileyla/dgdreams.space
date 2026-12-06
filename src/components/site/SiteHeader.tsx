@@ -22,8 +22,6 @@ import ThemeSwitcher from "@/components/ThemeSwitcher";
 
 const LINKS = [
   { href: "/dashboard", label: "Today" },
-  { href: "/tasks", label: "Ritual" },
-  { href: "/leaderboard", label: "Leaderboard" },
   { href: "/faq", label: "FAQ" },
 ];
 
