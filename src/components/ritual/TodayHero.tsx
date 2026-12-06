@@ -209,8 +209,8 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
                 className="mt-4 text-[12px] leading-relaxed"
                 style={{ color: "var(--text-faint)" }}
               >
-                A full day is worth 65 points — Check in 15, GM 25, GN 25 —
-                and a Bronze soulbound badge. The day resets at 00:00 UTC.
+                Check in 15, GM 25, GN 25 — and a Bronze soulbound badge.
+                The day resets at 00:00 UTC.
               </p>
             </div>
           </div>

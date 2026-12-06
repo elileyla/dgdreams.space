@@ -22,8 +22,9 @@ import { useRitual } from "@/hooks/useRitual";
  * seconds.
  *
  * The 6-in-1 runner lives here now: /app is gone, so the dashboard is
- * the one place for the daily loop — hero, networks, runner, badge,
- * rank. The runner's skip list comes from the same probe as the hero
+ * the one place for the daily loop — hero, networks right below the
+ * hero's points line, runner, badge, rank. The runner's skip list comes
+ * from the same probe as the hero
  * (chain-qualified "<chainId>:<taskId>" ids), and finishing a run
  * re-probes so the hero's counts move with it.
  */
@@ -41,6 +42,9 @@ export default function DashboardPage() {
       <div className="space-y-4 sm:space-y-6">
         <TodayHero />
 
+        {/* the network strip sits right below the hero's points line */}
+        <NetworkStatusCard />
+
         <FiveInOne
           network={network}
           isConnected={isConnected}
@@ -50,10 +54,6 @@ export default function DashboardPage() {
         />
 
         <BentoGrid>
-          {/* the network strip spans the full width — it is a strip, not a card */}
-          <div className="md:col-span-2 xl:col-span-3">
-            <NetworkStatusCard />
-          </div>
           <BadgeCard />
           <RankCard />
         </BentoGrid>
