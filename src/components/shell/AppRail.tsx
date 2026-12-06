@@ -38,6 +38,13 @@ const COLLAPSE_STORE = "dgdreams-sidebar-collapsed";
  * Step 4: the active nav item is lime-soft with a lime border (was a full
  * lime fill), and group labels use the .kicker's lime mono instead of a
  * faint override — the same active treatment as the network chips.
+ *
+ * Sidebar redesign: the rail is glass — translucent with an 18px blur
+ * and a lime→mint→cyan accent running down its right edge. Nav icons sit
+ * in chips, the active row glows with a soft halo and a lit indicator
+ * bar, the streak card is glass with a gradient top hairline, and the
+ * disconnected wallet button is a glowing lime pill. No new colours,
+ * no Monoton — tokens only.
  */
 
 /** The collapse toggle — one button, both directions. */
@@ -56,8 +63,12 @@ function CollapseToggle({
       aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
       aria-expanded={!collapsed}
       title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-      className="flex items-center justify-center w-9 h-9 shrink-0 rounded-[12px] transition-colors hover:bg-[var(--bg-strong)]"
-      style={{ color: "var(--text-tertiary)" }}
+      className="flex items-center justify-center w-9 h-9 shrink-0 rounded-[12px] transition-all duration-200 hover:shadow-[0_0_16px_rgba(198,242,78,0.18)]"
+      style={{
+        color: "var(--text-tertiary)",
+        border: "1px solid var(--border-default)",
+        background: "color-mix(in srgb, var(--bg-card) 60%, transparent)",
+      }}
     >
       <Icon className="w-[17px] h-[17px]" strokeWidth={1.75} />
     </button>
@@ -84,13 +95,18 @@ function RailWallet() {
       onClick={() => (connected ? disconnect() : openConnectModal?.())}
       title={connected ? "Disconnect wallet" : "Connect wallet"}
       aria-label={connected ? "Disconnect wallet" : "Connect wallet"}
-      className="flex items-center justify-center w-10 h-10 rounded-[12px] transition-colors hover:bg-[var(--bg-strong)]"
+      className="flex items-center justify-center w-10 h-10 rounded-[12px] transition-all duration-200 hover:shadow-[0_0_16px_rgba(198,242,78,0.22)]"
       style={{
         border: isConnected
-          ? "1px solid color-mix(in srgb, var(--accent) 40%, transparent)"
+          ? "1px solid color-mix(in srgb, var(--accent) 45%, transparent)"
           : "1px solid var(--border-strong)",
-        background: isConnected ? "var(--accent-muted)" : "transparent",
+        background: isConnected
+          ? "var(--accent-muted)"
+          : "color-mix(in srgb, var(--bg-card) 60%, transparent)",
         color: isConnected ? "var(--text-bright)" : "var(--text-tertiary)",
+        boxShadow: isConnected
+          ? "0 0 16px rgba(198,242,78,0.16)"
+          : undefined,
       }}
     >
       {isConnected && address ? (
@@ -126,19 +142,30 @@ function SidebarWallet() {
       onClick={() => (connected ? disconnect() : openConnectModal?.())}
       title={connected ? "Disconnect wallet" : "Connect wallet"}
       aria-label={connected ? "Disconnect wallet" : "Connect wallet"}
-      className="flex w-full items-center gap-2.5 px-3 h-11 rounded-[12px] text-[12px] font-medium transition-colors hover:bg-[var(--bg-strong)]"
+      className={`flex w-full items-center gap-2.5 px-3 h-11 rounded-full text-[12px] font-medium transition-all duration-200 ${
+        connected ? "hover:bg-[var(--bg-strong)]" : "hover:brightness-110"
+      }`}
       style={{
         border: connected
           ? "1px solid color-mix(in srgb, var(--accent) 40%, transparent)"
-          : "1px solid var(--border-strong)",
-        background: connected ? "var(--accent-muted)" : "transparent",
-        color: "var(--text-primary)",
+          : "1px solid transparent",
+        background: connected
+          ? "color-mix(in srgb, var(--bg-card) 65%, transparent)"
+          : "var(--accent)",
+        color: connected ? "var(--text-primary)" : "var(--accent-contrast)",
+        boxShadow: connected
+          ? undefined
+          : "var(--shadow-glow)",
       }}
     >
       <Wallet
         className="w-[18px] h-[18px] shrink-0"
         strokeWidth={1.75}
-        style={{ color: "var(--text-tertiary)" }}
+        style={{
+          color: connected
+            ? "var(--text-tertiary)"
+            : "var(--accent-contrast)",
+        }}
       />
       <span className="min-w-0 flex-1 text-left truncate font-mono">
         {connected && address
@@ -166,10 +193,13 @@ function SidebarStreak() {
   return (
     <Link
       href="/dashboard"
-      className="block rounded-[16px] p-4 transition-colors hover:bg-[var(--bg-strong)]"
+      className="relative block overflow-hidden rounded-[20px] p-4 transition-all duration-200 hover:shadow-[0_0_28px_rgba(198,242,78,0.16)]"
       style={{
-        background: "var(--bg-card)",
-        border: "1px solid var(--border-default)",
+        background: "color-mix(in srgb, var(--bg-card) 72%, transparent)",
+        border: "1px solid color-mix(in srgb, var(--accent) 28%, transparent)",
+        backdropFilter: "blur(8px)",
+        WebkitBackdropFilter: "blur(8px)",
+        boxShadow: "0 0 24px rgba(198,242,78,0.08)",
       }}
       aria-label={
         isConnected
@@ -177,12 +207,31 @@ function SidebarStreak() {
           : "No streak yet. Connect a wallet to start one."
       }
     >
-      <div className="flex items-center gap-2">
-        <Flame
-          className="w-4 h-4 shrink-0"
-          strokeWidth={2}
-          style={{ color: "var(--accent-text)" }}
-        />
+      {/* lime→mint→cyan hairline across the top, like the dashboard hero */}
+      <span
+        aria-hidden
+        className="absolute left-4 right-4 top-0 h-[2px] rounded-full"
+        style={{
+          background:
+            "linear-gradient(90deg, var(--accent), var(--mint), var(--cyan))",
+        }}
+      />
+      <div className="flex items-center gap-2.5">
+        <span
+          className="flex items-center justify-center w-7 h-7 shrink-0 rounded-[9px]"
+          style={{
+            background: "var(--accent-muted)",
+            border:
+              "1px solid color-mix(in srgb, var(--accent) 35%, transparent)",
+            boxShadow: "0 0 14px rgba(198,242,78,0.22)",
+          }}
+        >
+          <Flame
+            className="w-4 h-4"
+            strokeWidth={2}
+            style={{ color: "var(--accent-text)" }}
+          />
+        </span>
         <span
           className="text-[14px] font-semibold"
           style={{ color: "var(--text-bright)" }}
@@ -220,13 +269,17 @@ function SidebarStreak() {
   );
 }
 
-/** A hairline separator between the sidebar's bands. */
+/** A hairline separator between the sidebar's bands — fades at the
+    edges so the bands read as floating glass panels. */
 function SidebarDivider({ collapsed }: { collapsed: boolean }) {
   return (
     <span
       aria-hidden
       className={`h-px shrink-0 my-2 ${collapsed ? "w-8" : "w-full"}`}
-      style={{ background: "var(--border-default)" }}
+      style={{
+        background:
+          "linear-gradient(90deg, transparent, var(--border-default) 20%, var(--border-default) 80%, transparent)",
+      }}
     />
   );
 }
@@ -260,16 +313,18 @@ export default function AppRail() {
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
-  // One sidebar link. Expanded it is a full row — icon, label, and a
-  // lime-soft fill with a lime border when active, so "where am I" reads
-  // at a glance. Collapsed it is the old 40px icon square with the label
-  // as a tooltip, and the same lime-soft treatment when active — one
-  // signal, not two. (Matches .nav-item.active in globals.css.)
+  // One sidebar link. Expanded it is a full row — icon in a chip, label,
+  // and a glowing lime-soft fill with a lime border and a lit indicator
+  // bar when active, so "where am I" reads at a glance. Collapsed it is
+  // a 40px icon chip with the label as a tooltip, and the same glow when
+  // active — one signal, not two. (Matches .nav-item.active in
+  // globals.css.)
   const renderLink = (item: NavItem, { quiet = false } = {}) => {
     const Icon = item.icon;
     const active = isActive(item.href);
     const activeBorder =
-      "1px solid color-mix(in srgb, var(--accent) 40%, transparent)";
+      "1px solid color-mix(in srgb, var(--accent) 45%, transparent)";
+    const activeHalo = "0 0 18px rgba(198,242,78,0.18)";
     if (collapsed) {
       return (
         <Link
@@ -278,7 +333,7 @@ export default function AppRail() {
           aria-label={item.label}
           aria-current={active ? "page" : undefined}
           title={item.label}
-          className="group relative flex items-center justify-center w-10 h-10 rounded-[12px] transition-colors"
+          className="group relative flex items-center justify-center w-10 h-10 rounded-[12px] transition-all duration-200 hover:shadow-[0_0_16px_rgba(198,242,78,0.16)]"
           style={{
             background: active ? "var(--accent-muted)" : "transparent",
             border: active ? activeBorder : "1px solid transparent",
@@ -287,11 +342,13 @@ export default function AppRail() {
               : quiet
                 ? "var(--text-faint)"
                 : "var(--text-tertiary)",
+            boxShadow: active ? activeHalo : undefined,
           }}
         >
           <Icon
             className={quiet ? "w-4 h-4" : "w-[18px] h-[18px]"}
             strokeWidth={1.75}
+            style={active ? { color: "var(--accent-text)" } : undefined}
           />
         </Link>
       );
@@ -301,31 +358,66 @@ export default function AppRail() {
         key={item.href}
         href={item.href}
         aria-current={active ? "page" : undefined}
-        className={`flex items-center gap-3 px-3 h-10 rounded-[12px] text-[14px] font-medium transition-colors ${
+        className={`relative flex items-center gap-3 px-3 h-11 rounded-[14px] text-[14px] font-medium transition-all duration-200 ${
           active ? "" : "hover:bg-[var(--bg-strong)]"
         }`}
         style={{
-          background: active ? "var(--accent-muted)" : "transparent",
+          background: active
+            ? "color-mix(in srgb, var(--accent-muted) 85%, transparent)"
+            : "transparent",
           border: active ? activeBorder : "1px solid transparent",
           color: active
             ? "var(--text-bright)"
             : quiet
               ? "var(--text-faint)"
               : "var(--text-secondary)",
+          boxShadow: active ? activeHalo : undefined,
         }}
       >
-        <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
+        {/* lit indicator bar on the active row's left edge */}
+        {active && (
+          <span
+            aria-hidden
+            className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-full"
+            style={{
+              background: "var(--accent)",
+              boxShadow: "0 0 12px rgba(198,242,78,0.7)",
+            }}
+          />
+        )}
+        <span
+          className="flex items-center justify-center w-7 h-7 shrink-0 rounded-[9px] transition-all duration-200"
+          style={{
+            background: active
+              ? "color-mix(in srgb, var(--accent) 22%, transparent)"
+              : "var(--bg-strong)",
+            border: active
+              ? "1px solid color-mix(in srgb, var(--accent) 35%, transparent)"
+              : "1px solid transparent",
+            color: active ? "var(--accent-text)" : undefined,
+          }}
+        >
+          <Icon className="w-4 h-4" strokeWidth={1.75} />
+        </span>
         <span className="min-w-0 truncate">{item.label}</span>
       </Link>
     );
   };
 
   /** One grouped band: its heading, then its items. The heading is the
-      .kicker's lime JetBrains Mono — no faint override. */
+      .kicker's lime JetBrains Mono with a hairline trailing off to the
+      right — no faint override. */
   const renderGroup = (group: NavGroup, { quiet = false } = {}) => (
-    <div key={group.title} className="flex flex-col gap-0.5">
+    <div key={group.title} className="flex flex-col gap-1">
       {collapsed ? null : (
-        <p className="kicker px-3 pb-1 pt-1">{group.title}</p>
+        <div className="flex items-center gap-2 px-3 pb-1 pt-1.5">
+          <p className="kicker shrink-0">{group.title}</p>
+          <span
+            aria-hidden
+            className="h-px flex-1"
+            style={{ background: "var(--border-default)" }}
+          />
+        </div>
       )}
       {group.items.map((item) => renderLink(item, { quiet }))}
     </div>
@@ -337,21 +429,36 @@ export default function AppRail() {
   return (
     <nav
       aria-label="Primary"
-      className={`hidden lg:flex flex-col shrink-0 h-screen sticky top-0 py-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+      className={`relative hidden lg:flex flex-col shrink-0 h-screen sticky top-0 py-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
         collapsed ? "w-16 items-center gap-1" : "w-60 px-3 gap-1"
       }`}
       style={{
         borderRight: "1px solid var(--border-default)",
-        background: "var(--bg-base)",
+        background: "color-mix(in srgb, var(--bg-base) 78%, transparent)",
+        backdropFilter: "blur(18px)",
+        WebkitBackdropFilter: "blur(18px)",
       }}
     >
+      {/* lime→mint→cyan accent running down the rail's right edge */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute right-0 top-0 h-44 w-[2px] rounded-full"
+        style={{
+          background:
+            "linear-gradient(180deg, var(--accent), var(--mint), transparent)",
+        }}
+      />
       {/* Brand + collapse toggle */}
       {collapsed ? (
         <>
           <Link
             href="/"
             aria-label="DGDreams — home"
-            className="flex items-center justify-center w-10 h-10 rounded-[12px] mb-1 transition-opacity hover:opacity-80"
+            className="flex items-center justify-center w-10 h-10 rounded-[12px] mb-1 transition-all duration-200 hover:shadow-[0_0_16px_rgba(198,242,78,0.22)]"
+            style={{
+              border: "1px solid var(--border-default)",
+              background: "color-mix(in srgb, var(--bg-card) 65%, transparent)",
+            }}
           >
             <BrandMark size={26} />
           </Link>
