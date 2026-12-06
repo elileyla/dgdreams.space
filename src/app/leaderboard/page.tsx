@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { m } from "framer-motion";
-import { Flame, RefreshCw, Star, UserRound } from "lucide-react";
+import { Flame, RefreshCw, Star, Trophy, UserRound } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useAccount } from "wagmi";
 
 import DashboardLayout from "@/components/DashboardLayout";
-import { mainnetNetworks, testnetNetworks } from "@/config/chains";
+import { ALL_NETWORKS, NETWORK_COUNT } from "@/config/chains";
 import { shortenAddress } from "@/lib/utils";
 
 type Category = "streak" | "litevm";
@@ -39,11 +40,14 @@ const CATEGORIES: {
   { id: "litevm", label: "Points", icon: Star, unit: "points", sub: "Total points" },
 ];
 
-const ALL_NETWORKS = "All Networks";
+const ALL_NETWORKS_LABEL = "All Networks";
 
+// The filter is "All" + the one canonical network list — so the dropdown
+// holds NETWORK_COUNT + 1 options, and the count it implies is always the
+// same 21 the landing and dashboard show. Never hard-code the count here.
 const NETWORKS = [
-  { name: ALL_NETWORKS, shortName: "All", logo: "" },
-  ...[...mainnetNetworks, ...testnetNetworks].map((n) => ({
+  { name: ALL_NETWORKS_LABEL, shortName: "All", logo: "" },
+  ...ALL_NETWORKS.map((n) => ({
     name: n.name,
     shortName: n.shortName,
     logo: n.logo,
@@ -61,7 +65,7 @@ const NETWORKS = [
 export default function LeaderboardPage() {
   const { address, isConnected } = useAccount();
   const [category, setCategory] = useState<Category>("litevm");
-  const [network, setNetwork] = useState(ALL_NETWORKS);
+  const [network, setNetwork] = useState(ALL_NETWORKS_LABEL);
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [stats, setStats] = useState<LeaderboardStats>({
     totalPlayers: 0,
@@ -86,7 +90,7 @@ export default function LeaderboardPage() {
       try {
         const res = await fetch(
           `/api/leaderboard?category=${category}&chain=${
-            network === ALL_NETWORKS ? "all" : encodeURIComponent(network)
+            network === ALL_NETWORKS_LABEL ? "all" : encodeURIComponent(network)
           }`
         );
         const data = await res.json();
@@ -196,8 +200,10 @@ export default function LeaderboardPage() {
                 {cat.sub}
               </p>
               <p className="text-[12px] mt-0.5" style={{ color: "var(--text-tertiary)" }}>
-                {network === ALL_NETWORKS ? "All networks" : network} ·{" "}
-                {stats.totalPlayers.toLocaleString()} wallets
+                {network === ALL_NETWORKS_LABEL
+                  ? `All ${NETWORK_COUNT} networks`
+                  : network}{" "}
+                · {stats.totalPlayers.toLocaleString()} wallets
               </p>
             </div>
 
@@ -223,14 +229,29 @@ export default function LeaderboardPage() {
               ))}
             </div>
           ) : entries.length === 0 ? (
+            /* A real empty state, not bare skeletons: the board is empty
+               until a wallet finishes a mission, so say so and say how
+               to get on it. Skeletons only ever show while loading. */
             <div className="px-5 py-14 text-center">
-              <p className="text-[14px]" style={{ color: "var(--text-secondary)" }}>
-                No one has posted a {cat.label.toLowerCase()} score yet.
+              <span
+                className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-[14px]"
+                style={{ background: "var(--bg-subtle)", color: "var(--text-tertiary)" }}
+              >
+                <Trophy className="h-5 w-5" strokeWidth={1.75} />
+              </span>
+              <p className="text-[16px] font-semibold" style={{ color: "var(--text-bright)" }}>
+                No wallets on the board yet
               </p>
-              <p className="text-[12px] mt-1" style={{ color: "var(--text-faint)" }}>
-                {network === ALL_NETWORKS
-                  ? "Be the first — finish a mission or mint a badge."
-                  : "Nothing recorded on this network yet."}
+              <p className="mx-auto mt-2 max-w-sm text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                {network === ALL_NETWORKS_LABEL
+                  ? "Nobody has posted a score on any network yet. Finish Check in, GM and GN on any network and your wallet appears here."
+                  : `Nothing recorded on ${network} yet. Finish a mission there and your wallet appears here.`}
+              </p>
+              <Link href="/tasks" className="btn-primary mt-6 inline-flex">
+                Be the first — run today&apos;s ritual
+              </Link>
+              <p className="mt-3 text-[12px]" style={{ color: "var(--text-faint)" }}>
+                One full day is 65 points · Bronze badge at day 1
               </p>
             </div>
           ) : (
@@ -324,7 +345,7 @@ export default function LeaderboardPage() {
                             style={{ color: "var(--text-faint)" }}
                           >
                             {e.secondary}
-                            {e.network && e.network !== ALL_NETWORKS ? ` · ${e.network}` : ""}
+                            {e.network && e.network !== ALL_NETWORKS_LABEL ? ` · ${e.network}` : ""}
                           </span>
                         </span>
 

@@ -618,6 +618,22 @@ export function getNetworkConfig(chainId: number): NetworkConfig | undefined {
   );
 }
 
+/**
+ * The one list every surface renders from — landing grid, dashboard
+ * network card, network picker sheet, leaderboard filter.
+ *
+ * 15 mainnet + 6 testnet = 21. Never hard-code a network count in UI copy;
+ * use NETWORK_COUNT (or ALL_NETWORKS.length) so the landing, dashboard
+ * and leaderboard can never disagree again.
+ */
+export const ALL_NETWORKS: NetworkConfig[] = [
+  ...mainnetNetworks,
+  ...testnetNetworks,
+];
+
+/** Cheapest networks for a full 6-in-1 run (README): Arbitrum + OP, well under a cent. */
+export const CHEAPEST_CHAIN_IDS: ReadonlySet<number> = new Set([42161, 10]);
+
 export const allChains = [
   mainnet,
   baseChain,
@@ -646,6 +662,14 @@ export const dashboardNetworks = [
   ...mainnetNetworks,
   ...testnetNetworks.filter((n) => n.id === 4221),
 ];
+
+/**
+ * NOTE — dashboardNetworks (15 mainnet + GenLayer only = 16) is a
+ * deliberate subset for the wallet/chain config surface that historically
+ * only offered those chains. It is NOT a display count: every count,
+ * grid and filter in the UI must derive from NETWORK_COUNT /
+ * ALL_NETWORKS above, never from this list.
+ */
 
 /**
  * Suggestion 1 — one source of truth for the network count.

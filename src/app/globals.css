@@ -751,7 +751,7 @@ html {
   text-rendering: auto !important;
 }
 /* on dark, grayscale AA avoids colour fringing */
-html[data-theme="web3"] {
+html[data-theme="dark"] {
   -webkit-font-smoothing: antialiased !important;
   -moz-osx-font-smoothing: grayscale !important;
 }
@@ -945,43 +945,22 @@ h1, h2, h3 {
 
 
 /* ==========================================================================
-   7 · PAGE RESTRUCTURE  —  the ritual comes first
+   7 · PAGE LAYOUT — removed in the rebuild (Dec 2026)
+   --------------------------------------------------------------------------
+   The old block re-ordered and hid children of `.max-w-full.space-y-4`
+   by nth-child — a structure no page uses any more (dashboard/tasks
+   render `space-y-4 sm:space-y-6` inside AppShell's max-w-[1240px]
+   centre column). nth-child ordering by position is fragile: any page
+   that gains or loses a child silently reorders or hides content.
+   Page order now lives in the page components themselves. Deleted,
+   not commented out, so it cannot come back by accident.
+
+   One rule from that block was NOT scoped to the dead structure and
+   is kept below: `.glass-panel .space-y-3` turns a stacked step list
+   into one row on tablet and up.
    ========================================================================== */
 
-/* the page container becomes an ordered column, and stops being full-bleed */
-.max-w-full.space-y-4 {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 24px !important;
-  max-width: 1240px !important;
-  margin-inline: auto !important;
-}
-.max-w-full.space-y-4 > * {
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
-}
-
-/* --- new order: header · stats · ritual · networks · (status) --- */
-.max-w-full.space-y-4 > *:nth-child(1) { order: 1; }   /* page header      */
-.max-w-full.space-y-4 > *:nth-child(3) { order: 2; }   /* stats overview   */
-.max-w-full.space-y-4 > *:nth-child(5) { order: 3; }   /* daily ritual     */
-.max-w-full.space-y-4 > *:nth-child(4) { order: 4; }   /* networks         */
-.max-w-full.space-y-4 > *:nth-child(2) { order: 5; }   /* system online    */
-.max-w-full.space-y-4 > *:nth-child(6) { order: 6; }   /* status bar       */
-
-/* the mid-page "SYSTEM ONLINE" card and the bottom status bar are duplicates */
-.max-w-full.space-y-4 > *:nth-child(2),
-.max-w-full.space-y-4 > *:nth-child(6) { display: none !important; }
-
-/* the ritual gets the full width */
-.max-w-full.space-y-4 > *:nth-child(5) { grid-template-columns: 1fr !important; }
-@media (min-width: 1024px) {
-  .max-w-full.space-y-4 > *:nth-child(5) {
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) !important;
-  }
-}
-
-/* the three ritual steps become one row instead of a stack */
+/* Ritual step lists inside a glass panel read as one row, not a stack. */
 @media (min-width: 768px) {
   .glass-panel .space-y-3 {
     display: grid !important;
@@ -989,22 +968,6 @@ h1, h2, h3 {
     gap: 12px !important;
   }
   .glass-panel .space-y-3 > * + * { margin-top: 0 !important; }
-}
-
-/* networks become a dense strip instead of 14 big cards */
-.max-w-full.space-y-4 > *:nth-child(4) .grid {
-  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)) !important;
-  gap: 8px !important;
-}
-
-/* more room to breathe */
-.flex-1.p-4.lg\:p-6 { padding: 28px 32px 64px !important; }
-
-/* bigger page title */
-.max-w-full.space-y-4 > *:nth-child(1) h1 {
-  font-size: clamp(1.75rem, 3.2vw, 2.5rem) !important;
-  line-height: 1.05 !important;
-  letter-spacing: -0.035em !important;
 }
 
 
@@ -1032,13 +995,17 @@ h1, h2, h3 {
    already defined above (warm paper, one lime accent, hairline borders).
    No new colours, no new !important rules.
 
-   Known follow-up, deliberately NOT done in this PR: globals.css defines
-   the light/dark :root tokens more than once (base palette + the
-   "Ritual Theme PHASE A + B" block at the end, which re-defines the same
-   variables with !important overrides). Deleting the duplicates would
-   change the theme cascade site-wide and needs a build + visual check
-   before it is safe. This task forbids running a build/test, so the
-   duplicates are left intact and flagged here instead of silently removed.
+   Known follow-up, deliberately NOT done in this rebuild: globals.css
+   defines the light/dark :root tokens more than once (base palette +
+   the "Ritual Theme PHASE A + B" block above, which re-defines the same
+   variables). The later block wins, and the effective palette is
+   unchanged (lime #c6f24e, dark #0d0c0b, bone #f7f5f2). Deleting the
+   duplicates would change the theme cascade site-wide and needs a
+   build + visual check before it is safe — the dead nth-child page
+   restructure (old section 7) WAS removed in this rebuild because no
+   page uses that structure any more, and the dark font-smoothing
+   selector was fixed from [data-theme="web3"] (never set) to
+   [data-theme="dark"].
    ========================================================================== */
 
 .streak-preview-card {

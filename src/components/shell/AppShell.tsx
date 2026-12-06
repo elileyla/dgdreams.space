@@ -42,7 +42,7 @@ export default function AppShell({
               className={
                 wide
                   ? "mx-auto w-full"
-                  : "mx-auto w-full max-w-[1040px] xl:max-w-none"
+                  : "mx-auto w-full max-w-[1240px]"
               }
             >
               {children}

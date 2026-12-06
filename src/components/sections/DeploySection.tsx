@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccount, useConfig, useSwitchChain } from "wagmi";
 import { encodeDeployData, isAddress, type Abi, type AbiParameter } from "viem";
 import { Rocket, ExternalLink, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
-import { mainnetNetworks, testnetNetworks, NIKBASE_CONTRACTS } from "@/config/chains";
+import { ALL_NETWORKS, NIKBASE_CONTRACTS } from "@/config/chains";
 import { useActiveNetwork } from "@/lib/activeNetwork";
 
 type Artifact = {
@@ -21,7 +21,6 @@ type Artifact = {
   runtimeBytes: number;
 };
 
-const ALL_NETWORKS = [...mainnetNetworks, ...testnetNetworks];
 const NAMES = [
   "NikBase",
   "SimpleToken",

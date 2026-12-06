@@ -32,7 +32,6 @@ interface FiveInOneProps {
   network?: NetworkConfig;
   isConnected: boolean;
   account?: `0x${string}`;
-  onConnect: () => void;
   /** task ids already completed today, so a re-run skips them */
   doneTaskIds?: Set<string>;
   /** called when the run finishes, so the page can refresh its counters */
@@ -122,7 +121,7 @@ const STATUS_STYLE: Record<StepStatus, { color: string; icon: typeof CheckCircle
  * entry can never silently satisfy a step.
  */
 export default function FiveInOne(props: FiveInOneProps) {
-  const { network, isConnected, account, onConnect, doneTaskIds, onFinished } = props;
+  const { network, isConnected, account, doneTaskIds, onFinished } = props;
   const wagmiConfig = useConfig();
   const { switchChainAsync } = useSwitchChain();
 
@@ -201,12 +200,16 @@ export default function FiveInOne(props: FiveInOneProps) {
 
   // The three deploy artifacts are static JSON under /contracts/*.json and
   // they exist in the repo, so a failed load is a serving problem (stale
-  // deploy, a blocked request) rather than missing code. The old code
-  // swallowed the failure silently and left a dead button with no way to
-  // try again; the fetch is extracted so the user can retry it, and the
-  // first failure is recorded instead of hidden.
+  // deploy, a blocked request) rather than missing code. The old card
+  // disabled the whole run when they failed, which read as "the feature
+  // is broken". Now a failed load only takes the three deploys out: the
+  // three missions need no artifact, so they still run, the deploy steps
+  // are reported as skipped by runSequence, and the user can retry.
+  // One automatic retry fires a few seconds after the first failure, so
+  // a transient hiccup never even shows.
   const [artifactError, setArtifactError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const autoRetried = useRef(false);
 
   const loadArtifacts = useCallback(async () => {
     const map: Record<string, DeployArtifact> = {};
@@ -222,6 +225,10 @@ export default function FiveInOne(props: FiveInOneProps) {
     }
     setArtifacts(map);
     setArtifactError(failed.length > 0 ? failed.join(", ") : null);
+    if (failed.length > 0 && !autoRetried.current) {
+      autoRetried.current = true;
+      window.setTimeout(() => setLoadAttempt((n) => n + 1), 2500);
+    }
   }, []);
 
   useEffect(() => {
@@ -326,14 +333,13 @@ export default function FiveInOne(props: FiveInOneProps) {
   }, [target, account, running, artifacts, nikBase, wagmiConfig, switchChainAsync, isDone, onFinished, redeploy, refreshFromStore]);
 
   const doneCount = results.filter((r) => r.status === "done" || r.status === "already").length;
-  const loaded = Object.keys(artifacts).length === ARTIFACTS.length;
-  // Show why the run is blocked instead of leaving a dead button. A failed
-  // artifact fetch used to disable the button with no explanation, which reads
-  // as "the feature is broken" rather than "a file failed to load" — and
-  // there was no way to try again.
+  // A missing artifact only takes its deploy out — the three missions need
+  // no artifact file, and runSequence reports an unavailable step as
+  // skipped instead of failing the run. The run is therefore blocked only
+  // when there is no wallet, no network, or no NikBase contract.
   const missingArtifacts = ARTIFACTS.filter((a) => !artifacts[a.key]).map((a) => a.key);
   const blockedByArtifacts = missingArtifacts.length > 0;
-  const canRun = isConnected && !!target && !!nikBase && !running && loaded;
+  const canRun = isConnected && !!target && !!nikBase && !running;
 
   // What a fresh run would cost: the three deployments plus three cheap mission
   // calls. Contracts already deployed on this network are free, which is the
@@ -367,15 +373,22 @@ export default function FiveInOne(props: FiveInOneProps) {
               Run all six
             </h3>
             <p className="text-[14px] mt-0.5" style={{ color: "var(--text-secondary)" }}>
-              Three missions and three deploys on {target?.name ?? "your network"}.
+              {blockedByArtifacts
+                ? `Three missions on ${target?.name ?? "your network"} — deploys paused until the files load.`
+                : `Three missions and three deploys on ${target?.name ?? "your network"}.`}
             </p>
           </div>
         </div>
 
+        {/* The wallet gate lives in the hero above / the sidebar — this
+            button never opens the connect modal itself, so the page has
+            exactly one "Connect wallet". Disconnected it is a disabled
+            state that says where to connect. */}
         <button
-          onClick={isConnected ? start : onConnect}
-          disabled={isConnected && (!canRun || running)}
+          onClick={start}
+          disabled={!canRun}
           className="btn-ghost min-w-[152px]"
+          title={!isConnected ? "Connect your wallet in the hero above first" : undefined}
         >
           {running ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -384,19 +397,24 @@ export default function FiveInOne(props: FiveInOneProps) {
           )}
           {running
             ? `Step ${(current ?? 0) + 1} of 6`
-            : isConnected
-              ? "Run all six"
-              : "Connect wallet"}
+            : !isConnected
+              ? "Connect wallet to run"
+              : blockedByArtifacts
+                ? "Run missions only"
+                : "Run all six"}
         </button>
       </div>
 
       {blockedByArtifacts && (
-        <div className="mt-4 flex items-start justify-between gap-4 flex-wrap">
-          <p className="text-[14px] flex-1 min-w-[220px]" style={{ color: "var(--warning)" }}>
-            The deploy artifacts ({missingArtifacts.join(", ")}) could not be loaded
-            {artifactError ? ` (${artifactError})` : ""}, so the run is unavailable
-            for now. The files ship with the site, so this is usually a stale
-            deploy or a blocked request, not a missing contract.
+        <div
+          className="mt-4 flex items-start justify-between gap-4 flex-wrap rounded-[12px] px-3 py-2.5"
+          style={{ background: "var(--bg-subtle)" }}
+        >
+          <p className="text-[14px] leading-relaxed flex-1 min-w-[220px]" style={{ color: "var(--text-secondary)" }}>
+            The deploy files ({missingArtifacts.join(", ")}) didn&apos;t load
+            yet{artifactError ? ` (${artifactError})` : ""} — the three
+            missions still run, and the deploys will be skipped this time.
+            A retry is already in progress.
           </p>
           <button
             type="button"
@@ -535,11 +553,12 @@ export default function FiveInOne(props: FiveInOneProps) {
       )}
 
       <p className="text-[14px] mt-4 leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
-        Six separate transactions, signed one after another. A failed step does not stop
-        the rest.
+        {blockedByArtifacts
+          ? "Three separate transactions, signed one after another. A failed step does not stop the rest. Deploys rejoin the run once their files load."
+          : "Six separate transactions, signed one after another. A failed step does not stop the rest."}
       </p>
 
-      {loaded && estimatedGas > 0 && (
+      {estimatedGas > 0 && (
         <div
           className="flex items-center justify-between gap-3 mt-3 px-3 py-2 rounded-[12px]"
           style={{ background: "var(--bg-subtle)" }}
@@ -547,7 +566,9 @@ export default function FiveInOne(props: FiveInOneProps) {
           <span className="text-[14px]" style={{ color: "var(--text-tertiary)" }}>
             {reusedCount > 0
               ? `${reusedCount}/3 already deployed — this run costs almost nothing`
-              : "Estimated gas"}
+              : blockedByArtifacts
+                ? "Estimated gas — missions only"
+                : "Estimated gas"}
           </span>
           <span
             className="text-[14px] font-medium tabular-nums"

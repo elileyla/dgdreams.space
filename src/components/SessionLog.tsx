@@ -81,8 +81,9 @@ export default function SessionLog({
       ) : null}
 
       {shown.length === 0 ? (
-        <p className="text-[12px]" style={{ color: "var(--text-faint)" }}>
-          Nothing yet. Connect a wallet to start.
+        <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-faint)" }}>
+          No activity yet. Connect a wallet and finish a mission — it will
+          show up here.
         </p>
       ) : (
         <ul className="space-y-2">

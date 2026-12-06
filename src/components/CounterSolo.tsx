@@ -37,7 +37,6 @@ export interface CounterSoloProps {
   network?: NetworkConfig;
   isConnected: boolean;
   account?: `0x${string}`;
-  onConnect: () => void;
 }
 
 /**
@@ -52,7 +51,6 @@ export default function CounterSolo({
   network,
   isConnected,
   account,
-  onConnect,
 }: CounterSoloProps) {
   const wagmiConfig = useConfig();
   const { switchChainAsync } = useSwitchChain();
@@ -104,11 +102,7 @@ export default function CounterSolo({
   );
 
   const handleIncrement = useCallback(async () => {
-    if (!isConnected) {
-      onConnect();
-      return;
-    }
-    if (!target || !nikBase || !validatedAccount || running) return;
+    if (!isConnected || !target || !nikBase || !validatedAccount || running) return;
 
     setRunning(true);
     setError(null);
@@ -194,7 +188,6 @@ export default function CounterSolo({
     }
   }, [
     isConnected,
-    onConnect,
     target,
     nikBase,
     validatedAccount,
@@ -235,13 +228,16 @@ export default function CounterSolo({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {/* No connect modal here — the hero above is the one wallet
+              gate. Disconnected, this is a disabled state, not a second
+              "Connect wallet" button. */}
           <button
             onClick={handleIncrement}
-            disabled={isConnected && (!canIncrement || busy)}
+            disabled={!canIncrement}
             className="btn-ghost min-w-[132px]"
             title={
               !isConnected
-                ? "Connect your wallet"
+                ? "Connect your wallet in the hero above first"
                 : atLimit
                 ? "Daily limit reached"
                 : "Send one counter transaction"
@@ -255,7 +251,7 @@ export default function CounterSolo({
             {busy
               ? "Sending…"
               : !isConnected
-              ? "Connect wallet"
+              ? "Connect wallet first"
               : atLimit
               ? "Limit reached"
               : "Increment counter"}
@@ -331,9 +327,9 @@ export default function CounterSolo({
         </p>
       )}
 
-      <p className="text-[12px] mt-3" style={{ color: "var(--text-quaternary)" }}>
-        One transaction, one signature — you pay network gas. NikBase counts it as one
-        of the 15 daily actions and resets at 00:00 UTC.
+      <p className="text-[12px] mt-3 leading-relaxed" style={{ color: "var(--text-quaternary)" }}>
+        One transaction, one signature — you pay network gas. It counts as
+        one of the 15 daily actions. Resets at 00:00 UTC.
       </p>
     </div>
   );

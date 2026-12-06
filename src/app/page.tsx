@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { NETWORK_COUNT } from "@/config/chains";
 
 export const metadata: Metadata = {
   title: "DGDreams — Multi-Chain On-Chain Activity Terminal",
   description:
-    "Connect your wallet, execute daily check-ins across 21 blockchain networks, build streaks, mint soulbound NFTs and climb the leaderboard. Supports Ethereum, Base, HyperEVM, BNB Chain, GenLayer and more.",
+    `Connect your wallet, execute daily check-ins across ${NETWORK_COUNT} blockchain networks, build streaks, mint soulbound NFTs and climb the leaderboard. Supports Ethereum, Base, HyperEVM, BNB Chain, GenLayer and more.`,
   openGraph: {
     title: "DGDreams — Multi-Chain On-Chain Activity Terminal",
     description:
-      "Daily on-chain tasks across 21 networks. Build streaks and earn soulbound NFTs.",
+      `Daily on-chain tasks across ${NETWORK_COUNT} networks. Build streaks and earn soulbound NFTs.`,
     url: "https://dgdreams.space",
     siteName: "DGDreams",
     type: "website",
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "DGDreams — Multi-Chain On-Chain Activity Terminal",
     description:
-      "Daily on-chain tasks across 21 networks. Build streaks, earn soulbound NFTs.",
+      `Daily on-chain tasks across ${NETWORK_COUNT} networks. Build streaks, earn soulbound NFTs.`,
     images: ["/brand/og-1200x630.png"],
   },
   keywords: [

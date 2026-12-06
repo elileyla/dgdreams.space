@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
-import { AnimatePresence, m,  useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Loader2, Wallet } from "lucide-react";
 
 import ProgressRing from "@/components/ui/ProgressRing";
@@ -49,7 +48,6 @@ interface TodayHeroProps {
 export default function TodayHero({ variant = "full" }: TodayHeroProps) {
   const { isConnected } = useAccount();
   const { openConnectModal } = useConnectModal();
-  const reduced = useReducedMotion();
   const {
     network,
     missions,
@@ -99,9 +97,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
 
   return (
     <section
-      className={`rounded-[24px] overflow-hidden ${
-        full ? "lg:min-h-[52vh]" : ""
-      }`}
+      className="rounded-[24px] overflow-hidden"
       style={{
         background: "var(--bg-card)",
         border: "1px solid var(--border-default)",
@@ -133,19 +129,18 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
             stroke={8}
             caption="day streak"
           >
-            <m.span
+            {/* Plain text, not a motion span: the streak number is the
+                first thing on the page and must paint with the HTML. */}
+            <span
               className="font-mono font-medium leading-none tabular-nums"
               style={{
                 fontSize: full ? 72 : 48,
                 letterSpacing: "-0.05em",
                 color: "var(--text-bright)",
               }}
-              initial={reduced ? undefined : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.05 }}
             >
               {isConnected ? streak : "—"}
-            </m.span>
+            </span>
           </ProgressRing>
 
           <div className="min-w-0 flex-1 w-full">
@@ -196,36 +191,41 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
 
             <div className="mt-6">
               <WeekDots completed={weekLog} />
+              <p
+                className="mt-4 text-[12px] leading-relaxed"
+                style={{ color: "var(--text-faint)" }}
+              >
+                A full day is worth 65 points — Check in 15, GM 25, GN 25 —
+                and a Bronze soulbound badge. The day resets at 00:00 UTC.
+              </p>
             </div>
           </div>
         </div>
 
-        {/* ── one error line, one button ── */}
+        {/* ── one error line, one button ──
+            This is the ONE primary Connect on the page. The cards below
+            (Run all six, Counter, Badge) do not repeat it — they show a
+            disabled state and point back here instead. */}
         <div className="mt-auto pt-7 flex items-end justify-between gap-6 flex-wrap">
-          <AnimatePresence>
-            {error ? (
-              <m.p
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="text-[14px] max-w-sm"
-                style={{ color: "var(--danger)" }}
-              >
-                {error}
-              </m.p>
-            ) : (
-              <p
-                className="text-[14px] max-w-sm"
-                style={{ color: "var(--text-faint)" }}
-              >
-                {isConnected
-                  ? allDone
-                    ? "Today is done. See you tomorrow."
-                    : "Three transactions. Once a day. That's the whole habit."
-                  : "No account, no email. Just a wallet."}
-              </p>
-            )}
-          </AnimatePresence>
+          {error ? (
+            <p
+              className="text-[14px] max-w-sm"
+              style={{ color: "var(--danger)" }}
+            >
+              {error}
+            </p>
+          ) : (
+            <p
+              className="text-[14px] max-w-sm"
+              style={{ color: "var(--text-faint)" }}
+            >
+              {isConnected
+                ? allDone
+                  ? "Today is done. See you tomorrow."
+                  : "Three transactions. Once a day. That's the whole habit."
+                : "No account, no email. Just a wallet."}
+            </p>
+          )}
 
           <div className="flex items-center gap-4">
             {lastHash && network ? (

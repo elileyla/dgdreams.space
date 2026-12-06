@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAccount, useConfig, useReadContract, useWriteContract } from "wagmi";
 import { getPublicClient } from "@wagmi/core";
-import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { isAddress } from "viem";
 import { Award, Loader2, Sparkles, Zap } from "lucide-react";
 
@@ -44,7 +43,6 @@ const NIKBASE_ABI = [
  */
 export function TasksSection() {
   const { address, isConnected, chainId } = useAccount();
-  const { openConnectModal } = useConnectModal();
   const { activeChainId } = useActiveNetwork();
   const wagmiConfig = useConfig();
 
@@ -165,7 +163,6 @@ export function TasksSection() {
         network={network}
         isConnected={isConnected}
         account={address}
-        onConnect={() => openConnectModal?.()}
         doneTaskIds={onChainDoneIds}
         onFinished={() => setProbeNonce((n) => n + 1)}
       />
@@ -175,7 +172,6 @@ export function TasksSection() {
           network={network}
           isConnected={isConnected}
           account={validatedAddr}
-          onConnect={() => openConnectModal?.()}
         />
 
         <section
@@ -254,9 +250,9 @@ export function TasksSection() {
 
           <div className="mt-auto pt-5">
             {!isConnected ? (
-              <button onClick={() => openConnectModal?.()} className="btn-ghost">
-                Connect wallet
-              </button>
+              <p className="text-[14px]" style={{ color: "var(--text-tertiary)" }}>
+                Connect your wallet in the hero above to unlock the mint.
+              </p>
             ) : !validatedBadge ? null : hasBadge ? (
               <button onClick={handleUpgrade} disabled={upgradePending} className="btn-ghost">
                 {upgradePending ? (

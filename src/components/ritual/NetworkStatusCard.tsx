@@ -8,13 +8,12 @@ import { BentoCard } from "@/components/ui/Bento";
 import { NetworkMark } from "@/components/ritual/NetworkPicker";
 import { useActiveNetwork } from "@/lib/activeNetwork";
 import {
+  ALL_NETWORKS,
   NIKBASE_CONTRACTS,
-  mainnetNetworks,
-  testnetNetworks,
   type NetworkConfig,
 } from "@/config/chains";
 
-const ALL: NetworkConfig[] = [...mainnetNetworks, ...testnetNetworks];
+const ALL: NetworkConfig[] = ALL_NETWORKS;
 
 /**
  * The network card — the one place the chains are listed, and the one place

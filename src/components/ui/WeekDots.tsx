@@ -1,6 +1,5 @@
 "use client";
 
-import { m, useReducedMotion } from "framer-motion";
 import { getWeekDays, weekdayTitle, type WeekDay } from "@/lib/ritual";
 
 interface WeekDotsProps {
@@ -9,32 +8,36 @@ interface WeekDotsProps {
 }
 
 /**
- * The week strip — seven dots, Monday to Sunday.
+ * The week strip — seven days, Monday to Sunday (UTC).
  *
  * A filled dot is a day the ritual was completed. Today's dot is outlined
  * until the day is done. Future days are barely there. The strip is the
  * quietest possible answer to "did I keep the streak?".
+ *
+ * Rebuild note — the dates used to live only in the hover tooltip, so the
+ * strip read as "M T W T F S S" with no way to tell which week it was
+ * (the audit saw a strip that looked a week out of date). Each column now
+ * shows its day-of-month number in plain text. The week itself comes from
+ * getWeekDays(), which is already the Monday–Sunday UTC week containing
+ * today — e.g. for Sunday 6 December 2026 that is Mon 30 Nov – Sun 6 Dec.
  */
 export default function WeekDots({ completed }: WeekDotsProps) {
-  const reduced = useReducedMotion();
   const days: WeekDay[] = getWeekDays();
 
   return (
-    <div className="flex items-center gap-2" role="list" aria-label="This week">
+    <div className="flex items-start gap-2 sm:gap-3" role="list" aria-label="This week">
       {days.map((day, i) => {
         const isDone = !!completed[day.key] && !day.isFuture;
         return (
-          <m.div
+          <div
             key={day.key}
             role="listitem"
-            className="flex flex-col items-center gap-1.5"
-            initial={reduced ? undefined : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: reduced ? 0 : i * 0.04, duration: 0.3 }}
+            className="flex flex-col items-center gap-1"
             title={`${weekdayTitle(i)} ${day.date}`}
+            aria-label={`${weekdayTitle(i)} ${day.date}${isDone ? ", done" : day.isToday ? ", today" : ""}`}
           >
-            <m.span
-              className="block w-3 h-3 rounded-full"
+            <span
+              className="block w-3 h-3 rounded-full transition-transform"
               style={{
                 background: isDone ? "var(--accent)" : "transparent",
                 border: isDone
@@ -43,29 +46,28 @@ export default function WeekDots({ completed }: WeekDotsProps) {
                   ? "1.5px solid var(--text-secondary)"
                   : "1px solid var(--border-default)",
               }}
-              animate={
-                isDone && !reduced
-                  ? { scale: [1, 1.35, 1] }
-                  : { scale: 1 }
-              }
-              transition={
-                isDone && !reduced
-                  ? { duration: 0.45, ease: [0.34, 1.56, 0.64, 1] }
-                  : undefined
-              }
+              aria-hidden
             />
             <span
-              className="text-[12px] leading-none"
+              className="font-mono text-[12px] leading-none tabular-nums"
               style={{
                 color: day.isToday
                   ? "var(--text-bright)"
-                  : "var(--text-faint)",
+                  : "var(--text-tertiary)",
                 fontWeight: day.isToday ? 600 : 500,
+              }}
+            >
+              {day.date}
+            </span>
+            <span
+              className="text-[11px] leading-none"
+              style={{
+                color: "var(--text-faint)",
               }}
             >
               {day.label}
             </span>
-          </m.div>
+          </div>
         );
       })}
     </div>

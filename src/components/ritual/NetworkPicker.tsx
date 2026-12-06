@@ -7,14 +7,11 @@ import { Check, Globe, X } from "lucide-react";
 
 import { useActiveNetwork } from "@/lib/activeNetwork";
 import {
+  ALL_NETWORKS,
   NIKBASE_CONTRACTS,
   getNetworkConfig,
-  mainnetNetworks,
-  testnetNetworks,
   type NetworkConfig,
 } from "@/config/chains";
-
-const ALL_NETWORKS: NetworkConfig[] = [...mainnetNetworks, ...testnetNetworks];
 
 /**
  * The network list.

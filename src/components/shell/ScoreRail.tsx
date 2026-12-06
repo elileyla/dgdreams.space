@@ -109,6 +109,10 @@ export default function ScoreRail() {
             >
               Today is done. See you tomorrow.
             </p>
+          ) : !isConnected ? (
+            <p className="mt-2 text-[12px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+              Connect your wallet to start earning — 65 points for a full day.
+            </p>
           ) : null}
         </div>
       </div>
