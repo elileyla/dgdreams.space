@@ -66,10 +66,12 @@ export default function SybilRiskPage() {
   const { report, loading, error, load } = useSybilScore(address);
 
   // Auto-load once a wallet is connected; the token is cached, so this is cheap.
+  // Runs on every address change: load() clears the previous wallet's report
+  // at the start of a fetch, so switching wallets reloads instead of showing
+  // the old score. Keyed on connection/address only — re-running on report
+  // change would loop, since load() sets a new report object each time.
   useEffect(() => {
-    if (isConnected && address && !report && !loading) void load();
-    // Intentionally keyed on connection only: re-running on every report change
-    // would loop, since load() sets a new report object each time.
+    if (isConnected && address) void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConnected, address]);
 

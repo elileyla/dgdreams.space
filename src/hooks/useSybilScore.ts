@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useSessionToken } from "@/lib/useSessionToken";
 import type { SybilReport } from "@/lib/sybil/types";
 
@@ -16,6 +16,9 @@ export function useSybilScore(address?: string) {
   const [report, setReport] = useState<SybilReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Monotonic id of the latest load. A load superseded by a newer one (e.g.
+  // the wallet changed mid-fetch) must not overwrite the newer report.
+  const requestSeq = useRef(0);
 
   const load = useCallback(async () => {
     if (!address) {
@@ -23,8 +26,12 @@ export function useSybilScore(address?: string) {
       setError(null);
       return null;
     }
+    const seq = ++requestSeq.current;
     setLoading(true);
     setError(null);
+    // Clear the previous wallet's report at once: without this, a wallet
+    // switch keeps showing the old score until the new fetch lands.
+    setReport(null);
     try {
       const token = await getSessionToken(address);
       if (!token) {
@@ -43,6 +50,7 @@ export function useSybilScore(address?: string) {
         return null;
       }
       const data = (await res.json()) as { report: SybilReport };
+      if (seq !== requestSeq.current) return null;
       setReport(data.report);
       return data.report;
     } catch {
