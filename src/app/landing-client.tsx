@@ -557,7 +557,7 @@ export default function LandingPage() {
             Connect your wallet and finish today&apos;s rituals in under a minute.
           </p>
           <Link href="/dashboard" className="btn-primary">
-            Open the app
+            Open the dashboard
             <ArrowRight className="w-4 h-4" />
           </Link>
           <p

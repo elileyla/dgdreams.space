@@ -6,7 +6,6 @@ import {
   Layers,
   Rocket,
   ShieldCheck,
-  SquareTerminal,
   Sunrise,
   type LucideIcon,
 } from "lucide-react";
@@ -19,9 +18,10 @@ import {
  * icons. The groups drive both the desktop rail and the \"More\" sheet,
  * so the menu is written once and stays in sync.
  *
- * The Ritual (/tasks), Ranks (/leaderboard) and Run (/run) pages were
- * removed — their destinations were deleted from here, not just hidden,
- * so no link can point at a page that no longer exists.
+ * The Ritual (/tasks), Ranks (/leaderboard), Run (/run) and Console
+ * (/app) pages were removed — their destinations were deleted from
+ * here, not just hidden, so no link can point at a page that no longer
+ * exists. The 6-in-1 runner lives on the dashboard now.
  */
 
 export interface NavItem {
@@ -51,12 +51,6 @@ export const PRIMARY_NAV: NavItem[] = [
 export const TOOL_NAV: NavGroup = {
   title: "Tools",
   items: [
-    {
-      href: "/app",
-      label: "Console",
-      icon: SquareTerminal,
-      blurb: "Missions and swap in one screen",
-    },
     {
       href: "/swap",
       label: "Swap",

@@ -160,7 +160,7 @@ export default function StreakPreview() {
       </p>
       <Link href="/dashboard" className="btn-primary mt-3 w-full">
         <Trophy className="w-4 h-4" />
-        Open the app
+        Open the dashboard
       </Link>
     </div>
   );

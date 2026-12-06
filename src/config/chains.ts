@@ -392,8 +392,7 @@ export interface NetworkConfig {
    * explicit legacy `gasPrice`, and they also reject it when the wallet's
    * local nonce drifts from the sequencer's expected message index. When set,
    * the mission sender injects `legacyGasPrice` and refreshes the nonce from
-   * the RPC before sending. See `broadcastCall()` in lib/missionSender and the
-   * equivalent block in CounterSolo.
+   * the RPC before sending. See `broadcastCall()` in lib/missionSender.
    */
   requiresLegacyGas?: boolean;
   /** Hex gas price to use on such chains, e.g. 0x989680 = 0.1 gwei. */

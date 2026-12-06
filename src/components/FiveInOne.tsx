@@ -36,10 +36,6 @@ interface FiveInOneProps {
   doneTaskIds?: Set<string>;
   /** called when the run finishes, so the page can refresh its counters */
   onFinished?: (results: StepResult[]) => void;
-  /** render without the card chrome (no background, border, radius, or
-      padding) — for when the runner sits inside a larger frame that
-      already provides the surface, e.g. the /app frame. Default false. */
-  flat?: boolean;
 }
 
 /**
@@ -125,7 +121,7 @@ const STATUS_STYLE: Record<StepStatus, { color: string; icon: typeof CheckCircle
  * entry can never silently satisfy a step.
  */
 export default function FiveInOne(props: FiveInOneProps) {
-  const { network, isConnected, account, doneTaskIds, onFinished, flat = false } = props;
+  const { network, isConnected, account, doneTaskIds, onFinished } = props;
   const wagmiConfig = useConfig();
   const { switchChainAsync } = useSwitchChain();
 
@@ -358,15 +354,11 @@ export default function FiveInOne(props: FiveInOneProps) {
 
   return (
     <div
-      className={flat ? undefined : "rounded-[20px] p-6 sm:p-8"}
-      style={
-        flat
-          ? undefined
-          : {
-              background: "var(--bg-card)",
-              border: "1px solid var(--border-default)",
-            }
-      }
+      className="rounded-[20px] p-6 sm:p-8"
+      style={{
+        background: "var(--bg-card)",
+        border: "1px solid var(--border-default)",
+      }}
     >
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">

@@ -6,12 +6,6 @@ import type { ReactNode } from "react";
  * One hairline border, one flat surface. Step 4: the icon sits in a
  * lime-soft chip, and the border brightens on hover. No glow, no tilt,
  * no gradient on the surface itself.
- *
- * `bare` renders the same header + body with no card chrome at all
- * (no background, border, radius, or padding) — for when the card sits
- * inside a larger frame that already provides the surface, e.g. the
- * Networks section of the /app frame. Default is false, so every other
- * use is unchanged.
  */
 export function BentoCard({
   title,
@@ -20,7 +14,6 @@ export function BentoCard({
   children,
   className = "",
   bodyClassName = "",
-  bare = false,
 }: {
   title: string;
   icon?: ReactNode;
@@ -28,20 +21,13 @@ export function BentoCard({
   children: ReactNode;
   className?: string;
   bodyClassName?: string;
-  bare?: boolean;
 }) {
   return (
     <section
-      className={
-        bare
-          ? "flex flex-col"
-          : `flex flex-col rounded-[20px] overflow-hidden border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors ${className}`
-      }
-      style={bare ? undefined : { background: "var(--bg-card)" }}
+      className={`flex flex-col rounded-[20px] overflow-hidden border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors ${className}`}
+      style={{ background: "var(--bg-card)" }}
     >
-      <header
-        className={`flex items-center gap-2.5 ${bare ? "pb-3" : "px-5 pt-5 pb-3"}`}
-      >
+      <header className="flex items-center gap-2.5 px-5 pt-5 pb-3">
         {icon ? (
           <span
             className="flex items-center justify-center w-7 h-7 rounded-[8px] shrink-0"
@@ -58,7 +44,7 @@ export function BentoCard({
         </h2>
         {action ? <div className="ml-auto">{action}</div> : null}
       </header>
-      <div className={`flex-1 ${bare ? "" : "px-5 pb-5"} ${bodyClassName}`}>{children}</div>
+      <div className={`flex-1 px-5 pb-5 ${bodyClassName}`}>{children}</div>
     </section>
   );
 }
