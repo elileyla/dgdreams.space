@@ -29,13 +29,13 @@ function SideSection({
   return (
     <section
       id={id}
-      className="rounded-2xl overflow-hidden scroll-mt-28"
+      className="rounded-[20px] overflow-hidden scroll-mt-28"
       style={{ border: "1px solid var(--border-default)" }}
     >
       <div
         className="flex items-center gap-2.5 px-4 py-3"
         style={{
-          background: `linear-gradient(90deg, color-mix(in srgb, ${color} 12%, transparent) 0%, transparent 70%)`,
+          background: "var(--bg-subtle)",
           borderLeft: `3px solid ${color}`,
           borderBottom: "1px solid var(--border-default)",
         }}

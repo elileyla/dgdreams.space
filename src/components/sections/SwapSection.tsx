@@ -263,11 +263,7 @@ export function SwapSection() {
   return (
     <>
       <div className="max-w-md mx-auto space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ArrowDownUp className="w-4 h-4" style={{ color: "var(--accent)" }} />
-            <span className="font-semibold text-sm" style={{ color: "var(--text-bright)" }}>Swap</span>
-          </div>
+        <div className="flex items-center justify-end">
           <span
             className="text-[12px] px-2.5 py-1.5 rounded-lg"
             style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)", color: "var(--text-secondary)" }}
@@ -278,14 +274,14 @@ export function SwapSection() {
         {!supportedHere && (
           <p
             className="text-[12px] px-3 py-2 rounded-xl"
-            style={{ background: "rgba(255,170,0,.1)", border: "1px solid rgba(255,170,0,.28)", color: "var(--warning)" }}
+            style={{ background: "color-mix(in srgb, var(--warning) 10%, transparent)", border: "1px solid color-mix(in srgb, var(--warning) 28%, transparent)", color: "var(--warning)" }}
           >
             {activeNet?.name ?? `Chain #${activeChainId}`} has no swap route — pick a
             highlighted network in the left rail.
           </p>
         )}
         {/* From */}
-        <div className="p-4 rounded-2xl" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)" }}>
+        <div className="p-4 rounded-[20px]" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)" }}>
           <div className="flex items-center justify-between mb-2">
             <span className="text-[12px]" style={{ color: "var(--text-tertiary)" }}>From</span>
             {balance && (
@@ -306,7 +302,7 @@ export function SwapSection() {
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0.0"
-              className="flex-1 bg-transparent outline-none text-2xl font-semibold min-w-0"
+              className="flex-1 bg-transparent outline-none text-2xl font-semibold font-mono min-w-0"
               style={{ color: "var(--text-bright)" }}
             />
             <TokenSelect tokens={tokens} value={fromToken} onChange={(t) => { setFromToken(t); setQuote(null); }} label="From token" />
@@ -329,12 +325,12 @@ export function SwapSection() {
         </div>
 
         {/* To */}
-        <div className="p-4 rounded-2xl" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)" }}>
+        <div className="p-4 rounded-[20px]" style={{ background: "var(--bg-card)", border: "1px solid var(--border-default)" }}>
           <div className="flex items-center justify-between mb-2">
             <span className="text-[12px]" style={{ color: "var(--text-tertiary)" }}>To (estimated)</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="flex-1 text-2xl font-semibold min-w-0 truncate" style={{ color: phase === "quoting" ? "var(--text-tertiary)" : "var(--text-bright)" }}>
+            <span className="flex-1 text-2xl font-semibold font-mono min-w-0 truncate" style={{ color: phase === "quoting" ? "var(--text-tertiary)" : "var(--text-bright)" }}>
               {phase === "quoting" ? "..." : estOut ? Number(estOut).toPrecision(7) : "0.0"}
             </span>
             <TokenSelect tokens={tokens} value={toToken} onChange={(t) => { setToToken(t); setQuote(null); }} label="To token" />
@@ -392,7 +388,7 @@ export function SwapSection() {
         )}
 
         {quoteError && (
-          <p className="text-xs px-3 py-2 rounded-xl" style={{ background: "rgba(255,170,0,.1)", border: "1px solid rgba(255,170,0,.28)", color: "var(--warning)" }}>{quoteError}</p>
+          <p className="text-xs px-3 py-2 rounded-xl" style={{ background: "color-mix(in srgb, var(--warning) 10%, transparent)", border: "1px solid color-mix(in srgb, var(--warning) 28%, transparent)", color: "var(--warning)" }}>{quoteError}</p>
         )}
         {error && (
           <p className="text-xs px-3 py-2 rounded-xl" style={{ background: "color-mix(in srgb, var(--danger) 8%, transparent)", border: "1px solid color-mix(in srgb, var(--danger) 30%, transparent)", color: "var(--danger)" }}>{error}</p>

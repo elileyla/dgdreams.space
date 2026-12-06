@@ -34,7 +34,7 @@ const NIKBASE_ABI = [
 /**
  * The ritual, in depth.
  *
- * The three missions live in the hero. This is the rest of it: the run that
+ * The three missions live in the dashboard hero. This is the rest of it: the run that
  * does all six in one pass, the standalone counter, and the badge.
  *
  * Everything here follows the one network picked in the hero. The old build
@@ -184,7 +184,11 @@ export function TasksSection() {
           <header className="flex items-center gap-3">
             <span
               className="w-9 h-9 rounded-[12px] flex items-center justify-center flex-shrink-0"
-              style={{ background: "var(--bg-subtle)", color: "var(--text-secondary)" }}
+              style={{
+                background: "var(--accent-muted)",
+                border: "1px solid color-mix(in srgb, var(--accent) 40%, transparent)",
+                color: "var(--accent-text)",
+              }}
             >
               <Award className="w-[18px] h-[18px]" strokeWidth={1.75} />
             </span>
@@ -251,7 +255,7 @@ export function TasksSection() {
           <div className="mt-auto pt-5">
             {!isConnected ? (
               <p className="text-[14px]" style={{ color: "var(--text-tertiary)" }}>
-                Connect your wallet in the hero above to unlock the mint.
+                Connect your wallet in the sidebar to unlock the mint.
               </p>
             ) : !validatedBadge ? null : hasBadge ? (
               <button onClick={handleUpgrade} disabled={upgradePending} className="btn-ghost">

@@ -213,7 +213,11 @@ export default function CounterSolo({
         <div className="flex items-center gap-3">
           <span
             className="w-9 h-9 rounded-[12px] flex items-center justify-center flex-shrink-0"
-            style={{ background: "var(--bg-subtle)", color: "var(--text-secondary)" }}
+            style={{
+              background: "var(--accent-muted)",
+              border: "1px solid color-mix(in srgb, var(--accent) 40%, transparent)",
+              color: "var(--accent-text)",
+            }}
           >
             <Hash className="w-[18px] h-[18px]" strokeWidth={1.75} />
           </span>
@@ -228,16 +232,16 @@ export default function CounterSolo({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {/* No connect modal here — the hero above is the one wallet
+          {/* No connect modal here — the sidebar is the one wallet
               gate. Disconnected, this is a disabled state, not a second
               "Connect wallet" button. */}
           <button
             onClick={handleIncrement}
             disabled={!canIncrement}
-            className="btn-ghost min-w-[132px]"
+            className="btn-primary min-w-[132px]"
             title={
               !isConnected
-                ? "Connect your wallet in the hero above first"
+                ? "Connect your wallet from the sidebar first"
                 : atLimit
                 ? "Daily limit reached"
                 : "Send one counter transaction"
@@ -260,19 +264,24 @@ export default function CounterSolo({
       </div>
 
       {/* today's count + reset */}
-      <div className="mt-4 flex items-center gap-3">
-        <div className="h-[3px] flex-1 rounded-full overflow-hidden" style={{ background: "var(--border-subtle)" }}>
+      <div className="mt-5 flex items-baseline gap-2">
+        <span
+          className="font-mono text-[32px] font-bold leading-none tabular-nums"
+          style={{ color: "var(--text-bright)" }}
+        >
+          {counterToday}
+        </span>
+        <span className="text-[14px]" style={{ color: "var(--text-tertiary)" }}>
+          / {DAILY_LIMIT} today
+        </span>
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <div className="progress-bar flex-1">
           <div
-            className="h-full rounded-full transition-all duration-500"
-            style={{
-              width: `${Math.min(counterToday, DAILY_LIMIT) / DAILY_LIMIT * 100}%`,
-              background: "var(--accent)",
-            }}
+            className="progress-fill"
+            style={{ width: `${(Math.min(counterToday, DAILY_LIMIT) / DAILY_LIMIT) * 100}%` }}
           />
         </div>
-        <span className="text-[12px] flex-shrink-0" style={{ color: "var(--text-faint)" }}>
-          {counterToday}/{DAILY_LIMIT} today
-        </span>
         <span className="text-[12px] flex-shrink-0" style={{ color: "var(--text-faint)" }}>
           resets in <span className="font-mono tabular-nums">{countdown}</span>
         </span>

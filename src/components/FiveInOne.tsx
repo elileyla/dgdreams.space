@@ -364,7 +364,11 @@ export default function FiveInOne(props: FiveInOneProps) {
         <div className="flex items-center gap-3">
           <span
             className="w-9 h-9 rounded-[12px] flex items-center justify-center flex-shrink-0"
-            style={{ background: "var(--bg-subtle)", color: "var(--text-secondary)" }}
+            style={{
+              background: "var(--accent-muted)",
+              border: "1px solid color-mix(in srgb, var(--accent) 40%, transparent)",
+              color: "var(--accent-text)",
+            }}
           >
             <Zap className="w-[18px] h-[18px]" strokeWidth={1.75} />
           </span>
@@ -380,15 +384,15 @@ export default function FiveInOne(props: FiveInOneProps) {
           </div>
         </div>
 
-        {/* The wallet gate lives in the hero above / the sidebar — this
+        {/* The wallet gate lives in the sidebar — this
             button never opens the connect modal itself, so the page has
             exactly one "Connect wallet". Disconnected it is a disabled
             state that says where to connect. */}
         <button
           onClick={start}
           disabled={!canRun}
-          className="btn-ghost min-w-[152px]"
-          title={!isConnected ? "Connect your wallet in the hero above first" : undefined}
+          className="btn-primary min-w-[152px]"
+          title={!isConnected ? "Connect your wallet from the sidebar first" : undefined}
         >
           {running ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -405,10 +409,16 @@ export default function FiveInOne(props: FiveInOneProps) {
         </button>
       </div>
 
+      {!isConnected && (
+        <p className="text-[14px] mt-4 leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+          No wallet connected — connect in the sidebar to start the run.
+        </p>
+      )}
+
       {blockedByArtifacts && (
         <div
           className="mt-4 flex items-start justify-between gap-4 flex-wrap rounded-[12px] px-3 py-2.5"
-          style={{ background: "var(--bg-subtle)" }}
+          style={{ background: "var(--bg-subtle)", border: "1px solid var(--border-default)" }}
         >
           <p className="text-[14px] leading-relaxed flex-1 min-w-[220px]" style={{ color: "var(--text-secondary)" }}>
             The deploy files ({missingArtifacts.join(", ")}) didn&apos;t load

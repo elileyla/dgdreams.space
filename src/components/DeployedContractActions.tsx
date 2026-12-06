@@ -158,8 +158,8 @@ export function DeployedContractActions({
               type="button"
               onClick={r.run}
               disabled={r.busy || !r.valid}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px] font-semibold transition-all disabled:opacity-40"
-              style={{ background: "var(--success)", color: "#000" }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-semibold transition-all disabled:opacity-40"
+              style={{ background: "var(--accent)", color: "var(--accent-contrast)" }}
             >
               {r.busy && <Loader2 className="w-3 h-3 animate-spin" />}
               {r.busy ? "Signing…" : r.action}
@@ -172,7 +172,7 @@ export function DeployedContractActions({
                 onChange={(e) => setTokenTo(e.target.value.trim())}
                 placeholder="to 0x…"
                 spellCheck={false}
-                className="flex-1 min-w-0 px-2 py-1 rounded-md text-[12px] outline-none"
+                className="flex-1 min-w-0 px-2 py-1 rounded-md text-[12px] font-mono outline-none"
                 style={{
                   background: "var(--bg-card)",
                   border: `1px solid ${tokenTo && !isAddress(tokenTo) ? "var(--danger)" : "var(--border-default)"}`,
