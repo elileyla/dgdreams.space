@@ -4,7 +4,7 @@ import Link from "next/link";
 /**
  * The brand, in two pieces.
  *
- * The mark is the v2 "Orbit-D" (see scripts/build-brand-assets.mjs). The
+ * The mark is the site avatar (public/logo.png). The
  * wordmark is set in Manrope rather than baked into an SVG: it inherits the
  * theme's text colour, stays crisp at any size, and never needs a second file
  * per theme.

@@ -1070,7 +1070,7 @@ h1, h2, h3 {
    block was NOT deleted, because it is load-bearing:
    - --accent-soft is only defined there, and --accent-muted in the
      base block is var(--accent-soft) in the Ritual layer; components
-     (gallery, leaderboard, MobileNav, NetworkSelect, NetworkPicker,
+     (gallery, leaderboard, MobileNav, NetworkPicker,
      SwapSection, AppRail, TokenSelect) read var(--accent-muted).
    - --border-focus is only defined there; section 8 focus-visible
      reads it. (It also fixes a real bug: the Ritual :root value

@@ -18,7 +18,6 @@ export default defineConfig({
     nav: [
       { text: 'Home', link: '/' },
       { text: 'Guide', link: '/guide/getting-started' },
-      { text: 'Developers', link: '/developers/architecture' },
       { text: 'FAQ', link: '/faq' },
       { text: 'Live Site', link: 'https://dgdreams.space' },
     ],
@@ -37,7 +36,6 @@ export default defineConfig({
       {
         text: 'Developers',
         items: [
-          { text: 'Architecture', link: '/developers/architecture' },
           { text: 'GenLayer Contracts', link: '/developers/genlayer-contracts' },
           { text: 'AI Price Oracle', link: '/developers/ai-oracle' },
           { text: 'Prediction Market', link: '/developers/prediction-market' },
