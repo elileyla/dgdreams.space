@@ -143,6 +143,16 @@ export function TasksSection() {
   );
   const badgeUnlocked = doneActions >= 3;
 
+  // Hero header numbers: missions done today (capped at 3, same count the
+  // badge card uses) and today's UTC date for the header line.
+  const doneToday = Math.min(doneActions, 3);
+  const todayLabel = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
   const { writeContract: writeMint, isPending: mintPending } = useWriteContract();
   const { writeContract: writeUpgrade, isPending: upgradePending } = useWriteContract();
 
@@ -157,7 +167,85 @@ export function TasksSection() {
   }, [validatedBadge, writeUpgrade]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 sm:space-y-6">
+      {/* Daily missions hero: title, today's date, the big count and the
+          progress bar — the missions are the whole page now that Swap
+          moved to its own tab. */}
+      <section
+        className="rounded-[20px] p-6 sm:p-8"
+        style={{
+          background: "var(--bg-card)",
+          border: "1px solid var(--border-default)",
+        }}
+      >
+        <div className="flex items-start justify-between gap-6 flex-wrap">
+          <div className="min-w-0">
+            <p className="kicker mb-2">Terminal</p>
+            <h1
+              className="text-2xl sm:text-3xl font-black tracking-tight"
+              style={{ color: "var(--text-bright)" }}
+            >
+              Daily missions
+            </h1>
+            <p
+              className="text-sm mt-2 leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {todayLabel} · {network?.name ?? "pick a network in the sidebar"} —
+              Check-in, GM and GN, once a day.
+            </p>
+          </div>
+          <div className="text-right shrink-0">
+            <div className="flex items-baseline gap-1 justify-end font-mono tabular-nums">
+              <span
+                className="text-3xl sm:text-4xl font-bold leading-none"
+                style={{ color: "var(--text-bright)" }}
+              >
+                {doneToday}
+              </span>
+              <span
+                className="text-xl font-bold"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                /3
+              </span>
+            </div>
+            <p
+              className="text-[13px] mt-1.5"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              missions done today
+            </p>
+          </div>
+        </div>
+        <div className="mt-6">
+          <div className="progress-bar">
+            <div
+              className="progress-fill"
+              style={{ width: `${(doneToday / 3) * 100}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-4 mt-2.5 flex-wrap">
+            <span
+              className="font-mono text-[12px]"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              CHECK-IN · GM · GN
+            </span>
+            <span
+              className="text-[13px]"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {doneToday === 3
+                ? "All three done — mint your badge below."
+                : !isConnected
+                  ? "Connect a wallet to start."
+                  : `${3 - doneToday} to go — run them all in one press below.`}
+            </span>
+          </div>
+        </div>
+      </section>
+
       <NetworkStatusCard />
       <FiveInOne
         network={network}
@@ -167,7 +255,7 @@ export function TasksSection() {
         onFinished={() => setProbeNonce((n) => n + 1)}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         <CounterSolo
           network={network}
           isConnected={isConnected}

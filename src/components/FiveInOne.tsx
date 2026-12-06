@@ -354,7 +354,7 @@ export default function FiveInOne(props: FiveInOneProps) {
 
   return (
     <div
-      className="rounded-[20px] p-5 sm:p-6"
+      className="rounded-[20px] p-6 sm:p-8"
       style={{
         background: "var(--bg-card)",
         border: "1px solid var(--border-default)",
@@ -410,7 +410,7 @@ export default function FiveInOne(props: FiveInOneProps) {
       </div>
 
       {!isConnected && (
-        <p className="text-[14px] mt-4 leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+        <p className="text-[14px] mt-5 leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
           No wallet connected — connect in the sidebar to start the run.
         </p>
       )}
@@ -444,7 +444,7 @@ export default function FiveInOne(props: FiveInOneProps) {
       )}
 
       {Object.keys(deployed).length > 0 && (
-        <div className="mt-5">
+        <div className="mt-6">
           <p className="kicker mb-2">Already deployed here</p>
           <div className="space-y-1">
             {ARTIFACTS.filter((a) => deployed[a.key]).map((a) => (
@@ -494,7 +494,7 @@ export default function FiveInOne(props: FiveInOneProps) {
       )}
 
       {results.length > 0 && (
-        <div className="mt-5">
+        <div className="mt-6">
           <div className="flex items-center gap-3 mb-3">
             <div className="progress-bar flex-1">
               <div
@@ -517,7 +517,7 @@ export default function FiveInOne(props: FiveInOneProps) {
               return (
                 <div
                   key={r.id}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-[12px]"
+                  className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-[12px]"
                   style={{ background: "var(--bg-subtle)" }}
                 >
                   <Icon
@@ -562,7 +562,7 @@ export default function FiveInOne(props: FiveInOneProps) {
         </div>
       )}
 
-      <p className="text-[14px] mt-4 leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+      <p className="text-[14px] mt-5 leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
         {blockedByArtifacts
           ? "Three separate transactions, signed one after another. A failed step does not stop the rest. Deploys rejoin the run once their files load."
           : "Six separate transactions, signed one after another. A failed step does not stop the rest."}
@@ -570,7 +570,7 @@ export default function FiveInOne(props: FiveInOneProps) {
 
       {estimatedGas > 0 && (
         <div
-          className="flex items-center justify-between gap-3 mt-3 px-3 py-2 rounded-[12px]"
+          className="flex items-center justify-between gap-3 mt-4 px-3 py-2 rounded-[12px]"
           style={{ background: "var(--bg-subtle)" }}
         >
           <span className="text-[14px]" style={{ color: "var(--text-tertiary)" }}>
