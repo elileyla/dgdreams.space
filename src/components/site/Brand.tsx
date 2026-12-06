@@ -16,12 +16,12 @@ import Link from "next/link";
 export function BrandMark({ size = 30 }: { size?: number }) {
   return (
     <Image
-      src="/brand/mark.svg"
-      alt=""
+      src="/logo.png"
+      alt="DGDreams"
       width={size}
       height={size}
       priority
-      className="shrink-0"
+      className="shrink-0 rounded-[24%]"
     />
   );
 }

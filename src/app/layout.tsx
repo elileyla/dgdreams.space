@@ -51,14 +51,6 @@ export const metadata: Metadata = {
   title: "DGDreams — Daily On-Chain Streak",
   description:
     "Track your daily on-chain streak, interact with multiple blockchain networks, and monitor your Web3 activity.",
-  // brand kit v1: favicon.ico (16→64), iOS icon 180, mark rendered at 32
-  icons: {
-    icon: [
-      { url: "/brand/favicon.ico" },
-      { url: "/brand/mark-32.png", sizes: "32x32", type: "image/png" },
-    ],
-    apple: "/brand/apple-touch-icon-180.png",
-  },
   openGraph: {
     siteName: "DGDreams",
     images: [
