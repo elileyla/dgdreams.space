@@ -29,6 +29,18 @@ import { useRitual } from "@/hooks/useRitual";
  * re-probes so the hero's counts move with it.
  */
 export default function DashboardPage() {
+  // NB: ActiveNetworkProvider lives *inside* AppShell. The hook below must
+  // therefore run in a child of AppShell — calling useRitual() here (the
+  // parent) reads the no-provider fallback (Base) and the 6-in-1 runner never
+  // follows the network picked in the Networks strip.
+  return (
+    <AppShell>
+      <DashboardBody />
+    </AppShell>
+  );
+}
+
+function DashboardBody() {
   const { isConnected } = useAccount();
   const { network, account, doneIds, refresh } = useRitual();
 
@@ -38,8 +50,7 @@ export default function DashboardPage() {
   }, [network, doneIds]);
 
   return (
-    <AppShell>
-      <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-6">
         <TodayHero />
 
         {/* the network strip sits right below the hero's points line */}
@@ -58,6 +69,5 @@ export default function DashboardPage() {
           <RankCard />
         </BentoGrid>
       </div>
-    </AppShell>
   );
 }
