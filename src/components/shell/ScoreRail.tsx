@@ -74,8 +74,7 @@ export default function ScoreRail() {
               className="mt-2 text-[12px] leading-relaxed"
               style={{ color: "var(--text-tertiary)" }}
             >
-              Connect a wallet to start a streak. Your score is read from
-              the chain — streak, missions and points, all in one place.
+              Finish daily missions to build your streak.
             </p>
           </div>
         ) : (
@@ -130,7 +129,7 @@ export default function ScoreRail() {
               className="progress-fill"
               style={{
                 width: `${
-                  isConnected ? (doneCount / 3) * 100 : 0
+                  isConnected ? (pointsToday / 65) * 100 : 0
                 }%`,
               }}
             />
@@ -144,7 +143,7 @@ export default function ScoreRail() {
             </p>
           ) : !isConnected ? (
             <p className="mt-2 text-[12px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
-              Connect your wallet to start earning — 65 points for a full day.
+              All three missions earn 65 points.
             </p>
           ) : null}
         </div>
