@@ -1,25 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { BADGE_TIERS } from "@/lib/soulbound";
 import { CheckCircle2, Circle, Flame, Trophy } from "lucide-react";
 
-/**
- * Suggestions 2, 3 and 7 — hero streak preview + UTC proof.
- *
- * A preview card for the landing hero. It is NOT live on-chain data:
- * it shows the shape of a day (Check-in / GM / GN, a streak ring, and the
- * 00:00 UTC reset) so a first-time visitor can see the product in one
- * glance. The label says "Preview" and the card links to /dashboard,
- * where the wallet-connected, real state lives.
- *
- * Colours stay inside the Step 2 Electric Green system: deep green-black
- * surfaces, neon hairline borders, lime primary with a lime→mint
- * gradient on the streak ring and progress bar. Badge tier dots are
- * the only extra hues, and they describe the tiers themselves
- * (Bronze → Legend).
- */
-
+// Example progress only. The reset timer uses the actual UTC clock.
 const RITUALS = [
   { label: "Check-in", done: true },
   { label: "GM", done: true },
@@ -49,20 +34,21 @@ function useTimeToUtcMidnight() {
 
 export default function StreakPreview() {
   const countdown = useTimeToUtcMidnight();
-  // Preview shape only: 6 of 7 days towards the first (Bronze) badge.
   const done = RITUALS.filter((r) => r.done).length;
   const streakDays = 6;
-  const toFirstBadge = 7;
+  const nextBadge = BADGE_TIERS.find((tier) => tier.threshold > streakDays);
+  const remaining = nextBadge ? nextBadge.threshold - streakDays : 0;
+  const progress = nextBadge ? streakDays / nextBadge.threshold : 1;
   const ring = 2 * Math.PI * 26;
-  const ringOffset = ring * (1 - streakDays / toFirstBadge);
+  const ringOffset = ring * (1 - progress);
 
   return (
     <div
-      className="surface streak-preview-card w-full max-w-md p-6 text-left"
+      className="surface streak-preview-card w-full max-w-md p-4 sm:p-6 text-left"
       aria-label="Streak preview"
       style={{ boxShadow: "var(--shadow-md), 0 0 32px rgba(198, 242, 78, 0.12)" }}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="kicker">Today&apos;s ritual · Preview</span>
         <span className="badge badge-live">
           <span className="status-dot status-dot-green" />
@@ -108,13 +94,15 @@ export default function StreakPreview() {
               strokeWidth={2}
               style={{ color: "var(--accent)" }}
             />
-            6-day streak
+            {streakDays}-day streak
           </p>
           <p className="mt-1 text-[14px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            1 more day to your first badge — Bronze, soulbound.
+            {nextBadge
+              ? `${remaining} more ${remaining === 1 ? "day" : "days"} to ${nextBadge.label}`
+              : "Highest tier reached"}
           </p>
           <div className="progress-bar mt-3" aria-hidden>
-            <div className="progress-fill" style={{ width: `${(streakDays / toFirstBadge) * 100}%` }} />
+            <div className="progress-fill" style={{ width: `${(progress) * 100}%` }} />
           </div>
         </div>
       </div>
@@ -146,22 +134,19 @@ export default function StreakPreview() {
       </ul>
 
       <div
-        className="mt-5 flex items-center justify-between gap-3 rounded-[12px] px-3 py-2.5 text-[13px]"
+        className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] px-3 py-2.5 text-[13px]"
         style={{ background: "var(--bg-subtle)", color: "var(--text-secondary)" }}
       >
         <span>
           New day in <span className="font-mono font-semibold" style={{ color: "var(--text-bright)" }}>{countdown}</span>
         </span>
-        <span className="font-mono">{done}/3 done</span>
+        <span className="font-mono">{done}/{RITUALS.length} done</span>
       </div>
 
-      <p className="mt-4 text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-        Preview — connect your wallet on the dashboard for your live streak.
-      </p>
-      <Link href="/dashboard" className="btn-primary mt-3 w-full">
-        <Trophy className="w-4 h-4" />
-        Open the dashboard
-      </Link>
+      <a href="#badges" className="btn-ghost mt-4 w-full">
+        <Trophy aria-hidden className="w-4 h-4" />
+        Explore badge tiers
+      </a>
     </div>
   );
 }
