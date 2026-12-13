@@ -111,7 +111,7 @@ export default function MobileNav() {
           const Icon = item.icon;
           const active = isActive(item.href);
           return (
-            <Link
+            <Link prefetch={false}
               key={item.href}
               href={item.href}
               aria-label={item.label}
