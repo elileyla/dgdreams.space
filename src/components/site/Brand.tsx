@@ -54,7 +54,7 @@ export function BrandLockup({
   wordmarkClassName?: string;
 }) {
   return (
-    <Link
+    <Link prefetch={false}
       href={href}
       aria-label="DGDreams — home"
       className={`group inline-flex items-center gap-2.5 rounded-lg ${className}`}
