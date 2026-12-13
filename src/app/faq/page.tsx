@@ -17,18 +17,16 @@ const faqs = [
     category: "Getting Started",
     icon: Wallet,
     items: [
-      { q: "What is DGDreams?", a: `DGDreams is a cross-chain on-chain operations dashboard that gamifies daily Web3 activity. It tracks your streaks and points across ${NETWORK_COUNT} networks (20 EVM chains plus GenLayer) through a unified mission-control interface.` },
+      { q: "What is DGDreams?", a: `DGDreams is a cross-chain on-chain operations dashboard that gamifies daily Web3 activity. It tracks your daily missions and streaks across ${NETWORK_COUNT} networks (20 EVM chains plus GenLayer) through a unified mission-control interface.` },
       { q: "How do I connect my wallet?", a: "Click the 'Connect Wallet' button in the top bar. DGDreams supports any wallet through RainbowKit — MetaMask, WalletConnect, Rainbow, Ledger, and more." },
       { q: "Which networks are supported?", a: "We support 15 mainnets (Base, HyperEVM, Unichain, Tempo, Robinhood Chain, Ethereum, Ink, Arc, Soneium, XRP EVM, Elysium, BNB Chain, opBNB, Arbitrum One, OP Mainnet) and 6 testnets (GIWA Sepolia, LITVM Liteforge, SimpleChain, GenLayer Bradbury, Maroo Testnet, DogeOS Chikyū Testnet)." },
     ],
   },
   {
-    category: "Points & Streaks",
+    category: "Streaks & badges",
     icon: Star,
     items: [
-      { q: "How do I earn points?", a: "Each day's three missions are worth points: Check-in 15, GM 25 and GN 25 — 65 points for a full day. Streaks don't add points; they climb your soulbound badge tier (Bronze from day 1, Silver at 7 days, Gold at 30, Diamond at 100, Legend at 365)." },
       { q: "What is the streak system?", a: "Your streak tracks consecutive days of on-chain activity. Finish all three missions in a day and your streak grows by one. A 1-day streak mints the Bronze soulbound badge; the tier climbs with the streak — Silver at 7 days, Gold at 30, Diamond at 100, Legend at 365. Streaks are tracked per wallet on the NikBase contract, and the day rolls over at 00:00 UTC." },
-      { q: "How are points calculated?", a: "Points are the three missions added up — Check-in 15, GM 25, GN 25, 65 for a full day. Your totals are ranked on the streak board." },
     ],
   },
   {
@@ -46,7 +44,7 @@ const faqs = [
     items: [
       { q: "Is my wallet safe?", a: "DGDreams never holds your private keys. All transactions are signed by your wallet. Always verify the network and contract address before signing." },
       { q: "What contracts do you use?", a: "We use NikBase contracts for daily tasks and the soulbound badge contracts behind the gallery. All contracts are open-source and verified on their respective block explorers." },
-      { q: "How is my data stored?", a: "On-chain data (scores, streaks, actions) is stored permanently on the blockchain. Off-chain preferences (social links, settings) are stored in your browser's localStorage." },
+      { q: "How is my data stored?", a: "On-chain data (streaks and actions) is stored permanently on the blockchain. Off-chain preferences (social links, settings) are stored in your browser's localStorage." },
     ],
   },
   {
