@@ -5,31 +5,12 @@ import "@rainbow-me/rainbowkit/styles.css";
 import { Providers } from "./providers";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Manrope, Monoton, JetBrains_Mono } from "next/font/google";
+import { Manrope, JetBrains_Mono } from "next/font/google";
 
-/**
- * Three fonts, three jobs.
- *
- * Manrope is the UI face: headings, body, buttons, labels.
- *
- * Monoton is the neon-sign accent, used sparingly — the "on-chain" word
- * in the hero headline only. It has a single weight (400) and very wide
- * letterforms, so it is never body text and never set small.
- *
- * JetBrains Mono is reserved for data — addresses, hashes, counters,
- * timers — and for the small mono labels (kickers, stat labels).
- */
 const manrope = Manrope({
   weight: ["400", "500", "600", "700", "800"],
   subsets: ["latin"],
   variable: "--font-manrope",
-  display: "swap",
-});
-
-const neon = Monoton({
-  weight: ["400"],
-  subsets: ["latin"],
-  variable: "--font-neon",
   display: "swap",
 });
 
@@ -91,7 +72,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${manrope.variable} ${neon.variable} ${jetBrainsMono.variable}`}
+      className={`${manrope.variable} ${jetBrainsMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
