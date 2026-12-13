@@ -17,8 +17,6 @@ export interface MissionDef {
   /** what the mission actually is, in one line */
   blurb: string;
   method: MissionMethod;
-  /** points the contract awards */
-  points: number;
 }
 
 export const MISSIONS: MissionDef[] = [
@@ -27,21 +25,18 @@ export const MISSIONS: MissionDef[] = [
     label: "Check in",
     blurb: "Sign in for the day",
     method: "dailyCheckIn",
-    points: 15,
   },
   {
     id: "gm",
     label: "GM",
     blurb: "Say good morning",
     method: "gm",
-    points: 25,
   },
   {
     id: "gn",
     label: "GN",
     blurb: "Say good night",
     method: "gn",
-    points: 25,
   },
 ];
 
@@ -51,11 +46,6 @@ export const MISSION_BY_ID: Record<MissionId, MissionDef> = MISSIONS.reduce(
     return acc;
   },
   {} as Record<MissionId, MissionDef>
-);
-
-export const TOTAL_MISSION_POINTS = MISSIONS.reduce(
-  (sum, m) => sum + m.points,
-  0
 );
 
 /* ─────────── the week strip ─────────── */
@@ -125,7 +115,7 @@ const WEEK_LOG_KEY = "dgdreams.weeklog.v1";
  *
  * The contract only exposes today's flags, so the historical dots come from a
  * small local record: when a mission lands, the day is written here. It is a
- * convenience strip, not the source of truth — the streak and the points
+ * convenience strip, not the source of truth — the streak and action totals
  * always come from the chain.
  */
 export function readWeekLog(): Record<string, true> {
