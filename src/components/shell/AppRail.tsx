@@ -231,7 +231,7 @@ export default function AppRail() {
     const activeHalo = "0 0 18px rgba(198,242,78,0.18)";
     if (collapsed) {
       return (
-        <Link
+        <Link prefetch={false}
           key={item.href}
           href={item.href}
           aria-label={item.label}
@@ -258,7 +258,7 @@ export default function AppRail() {
       );
     }
     return (
-      <Link
+      <Link prefetch={false}
         key={item.href}
         href={item.href}
         aria-current={active ? "page" : undefined}
@@ -355,7 +355,7 @@ export default function AppRail() {
       {/* Brand + collapse toggle */}
       {collapsed ? (
         <>
-          <Link
+          <Link prefetch={false}
             href="/"
             aria-label="DGDreams — home"
             className="flex items-center justify-center w-10 h-10 rounded-[12px] mb-1 transition-all duration-200 hover:shadow-[0_0_16px_rgba(198,242,78,0.22)]"
