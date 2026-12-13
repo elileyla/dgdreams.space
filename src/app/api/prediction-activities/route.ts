@@ -6,11 +6,15 @@ import { rateLimit, clientIp } from "@/lib/rateLimit";
 import { getAddressFromToken } from "@/lib/session";
 import { isValidAddress, sanitizeString } from "@/lib/validation";
 
-const POINTS: Record<string, number> = {
-  create_market: 30,
-  predict_yes: 20,
-  predict_no: 20,
-  resolve_market: 50,
+const activityFields = {
+  id: predictionActivities.id,
+  walletAddress: predictionActivities.walletAddress,
+  action: predictionActivities.action,
+  question: predictionActivities.question,
+  marketId: predictionActivities.marketId,
+  chain: predictionActivities.chain,
+  txHash: predictionActivities.txHash,
+  createdAt: predictionActivities.createdAt,
 };
 
 export async function GET(request: Request) {
@@ -21,7 +25,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ activities: [] });
     }
     const data = await db
-      .select()
+      .select(activityFields)
       .from(predictionActivities)
       .where(eq(predictionActivities.walletAddress, wallet.toLowerCase()))
       .orderBy(desc(predictionActivities.createdAt))
@@ -77,8 +81,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const points = POINTS[body.action] || 0;
-
     const [inserted] = await db
       .insert(predictionActivities)
       .values({
@@ -88,9 +90,8 @@ export async function POST(request: Request) {
         marketId: body.marketId ?? null,
         chain: body.chain ?? "genlayer",
         txHash: body.txHash ?? null,
-        points,
       })
-      .returning();
+      .returning(activityFields);
 
     return NextResponse.json({ activity: inserted });
   } catch (error) {

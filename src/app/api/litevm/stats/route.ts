@@ -15,7 +15,12 @@ export async function GET(request: NextRequest) {
   }
   try {
     const rows = await db
-      .select()
+      .select({
+        id: litevmStats.id, walletAddress: litevmStats.walletAddress, chain: litevmStats.chain,
+        totalCi: litevmStats.totalCi, totalAct: litevmStats.totalAct, totalPred: litevmStats.totalPred,
+        streak: litevmStats.streak, playCount: litevmStats.playCount, highScore: litevmStats.highScore,
+        lastSyncAt: litevmStats.lastSyncAt, createdAt: litevmStats.createdAt,
+      })
       .from(litevmStats)
       .where(eq(litevmStats.walletAddress, wallet.toLowerCase()))
       .orderBy(desc(litevmStats.lastSyncAt))
@@ -41,7 +46,7 @@ export async function POST(request: NextRequest) {
   }
   try {
     const body = await request.json();
-    const { walletAddress, playCount, highScore, streak, totalCi, totalAct, totalPred, totalPoints, chain } = body;
+    const { walletAddress, playCount, highScore, streak, totalCi, totalAct, totalPred, chain } = body;
     if (!walletAddress) {
       return NextResponse.json({ error: "walletAddress required" }, { status: 400 });
     }
@@ -67,7 +72,6 @@ export async function POST(request: NextRequest) {
           totalCi: totalCi ?? existing[0].totalCi,
           totalAct: totalAct ?? existing[0].totalAct,
           totalPred: totalPred ?? existing[0].totalPred,
-          totalPoints: totalPoints ?? existing[0].totalPoints,
           lastSyncAt: now,
         })
         .where(eq(litevmStats.id, existing[0].id));
@@ -81,7 +85,6 @@ export async function POST(request: NextRequest) {
         totalCi: totalCi ?? 0,
         totalAct: totalAct ?? 0,
         totalPred: totalPred ?? 0,
-        totalPoints: totalPoints ?? 0,
         lastSyncAt: now,
       });
     }

@@ -93,7 +93,7 @@ export const dailyTasks = pgTable("daily_tasks", {
   taskLabel: text("task_label").notNull(),
   chainId: integer("chain_id"),
   completed: boolean("completed").default(false),
-  points: integer("points").default(10),
+  points: integer("points").default(0),
   completedAt: timestamp("completed_at"),
   date: timestamp("date").defaultNow(),
 });

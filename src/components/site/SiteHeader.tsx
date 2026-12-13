@@ -121,7 +121,7 @@ export default function SiteHeader() {
             {LINKS.map((link) => {
               const active = isActive(link.href);
               return (
-                <Link
+                <Link prefetch={false}
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
@@ -145,7 +145,7 @@ export default function SiteHeader() {
             <span className="hidden sm:inline-flex">
               <WalletChip />
             </span>
-            <Link
+            <Link prefetch={false}
               href="/dashboard"
               className="btn-primary h-9 px-4 text-[13px] sm:h-10 sm:px-5"
             >
@@ -195,7 +195,7 @@ export default function SiteHeader() {
             {LINKS.map((link) => {
               const active = isActive(link.href);
               return (
-                <Link
+                <Link prefetch={false}
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
