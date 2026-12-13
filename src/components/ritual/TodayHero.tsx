@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
-import { ArrowRight, Check, Loader2, Wallet } from "lucide-react";
+import { ArrowRight, Check, Loader2, Wallet, Sun, Moon, CalendarCheck } from "lucide-react";
 
 import ProgressRing from "@/components/ui/ProgressRing";
 import WeekDots from "@/components/ui/WeekDots";
-import SegmentedControl from "@/components/ui/SegmentedControl";
+import ActivityHistory from "./ActivityHistory";
+import { BADGE_TIERS } from "@/lib/soulbound";
 import { NetworkChip } from "@/components/ritual/NetworkPicker";
 import { useRitual } from "@/hooks/useRitual";
 import { useUtcDay } from "@/hooks/useUtcDay";
@@ -38,19 +39,8 @@ interface TodayHeroProps {
   variant?: "full" | "compact";
 }
 
-/**
- * TodayHero — the one card the whole product is built around.
- *
- * Date, the streak in a ring, the week strip, one segmented control for the
- * three missions, one lime button. Everything else on the page is a
- * consequence of what happens here.
- *
- * Step 4: a lime→mint→cyan hairline across the top of the card — the same
- * small accent the landing header uses — and the ring/segmented control
- * now glow. The date stays in Manrope: Monoton at this size would be
- * illegible, so the neon accent is reserved for the hero word on the
- * landing page, not for dates or labels here.
- */
+const missionIcons = { checkIn: CalendarCheck, gm: Sun, gn: Moon };
+
 export default function TodayHero({ variant = "full" }: TodayHeroProps) {
   const { isConnected } = useAccount();
   const { openConnectModal } = useConnectModal();
@@ -97,7 +87,10 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
     void runMission(selected);
   };
 
-  const ringMax = 7;
+  const nextTier = BADGE_TIERS.find(t => t.threshold > streak);
+  const ringMax = nextTier?.threshold ?? BADGE_TIERS[BADGE_TIERS.length - 1].threshold;
+  const earned = missions.reduce((sum, m) => sum + (m.done ? m.points : 0), 0);
+  const possible = missions.reduce((sum, m) => sum + m.points, 0);
   const ringValue = Math.min(streak, ringMax);
   const full = variant === "full";
 
@@ -119,7 +112,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
             "linear-gradient(90deg, var(--accent), var(--mint), var(--cyan))",
         }}
       />
-      <div className="p-5 sm:p-7 lg:p-9 h-full flex flex-col">
+      <div className="today-panel p-4 sm:p-7 lg:p-8 flex flex-col">
         {/* ── date row ── */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
@@ -134,8 +127,14 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
           <NetworkChip />
         </div>
 
-        {/* ── the number and the three missions ── */}
-        <div className="mt-6 lg:mt-8 flex flex-col sm:flex-row sm:items-center gap-6 lg:gap-10">
+        <div className="daily-overview">
+          <div>Today<strong>{doneCount} / {missions.length}</strong></div>
+          <div>Points<strong>{earned} / {possible}</strong></div>
+          <div>Actions<strong>{isConnected ? totalActions : "—"}</strong></div>
+          <div>UTC reset in<strong>{countdown}</strong></div>
+        </div>
+        <div className="daily-body">
+          <div className="grid justify-items-center gap-3">
           <ProgressRing
             value={ringValue}
             max={ringMax}
@@ -148,7 +147,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
             <span
               className="font-mono font-medium leading-none tabular-nums"
               style={{
-                fontSize: full ? 72 : 48,
+                fontSize: streak >= 1000 ? 32 : streak >= 100 ? 44 : full ? 64 : 48,
                 letterSpacing: "-0.05em",
                 color: "var(--text-bright)",
               }}
@@ -156,20 +155,29 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
               {isConnected ? streak : "—"}
             </span>
           </ProgressRing>
+          <p className="text-center text-[14px]" style={{ color: "var(--text-secondary)" }}>
+            {nextTier ? `${nextTier.label} · Day ${ringMax}` : "Legend reached"}
+          </p>
+          </div>
 
-          <div className="min-w-0 flex-1 w-full">
-            <SegmentedControl
-              options={missions.map((m) => ({
-                value: m.id,
-                label: m.label,
-                state: m.done ? "done" : "idle",
-              }))}
-              value={selected}
-              onChange={setSelected}
-              ariaLabel="Choose a mission"
-            />
+          <div className="min-w-0 w-full">
+            <div className="mission-grid" role="group" aria-label="Choose a mission">
+              {missions.map(m => {
+                const Icon = m.done ? Check : missionIcons[m.id];
+                return (
+                  <button type="button" className="mission-choice" key={m.id}
+                    data-mission={m.id} data-complete={m.done}
+                    disabled={busy !== null} aria-pressed={selected === m.id}
+                    onClick={() => setSelected(m.id)}>
+                    <Icon size={22} aria-hidden />
+                    <strong>{m.label}</strong>
+                    <span>{m.done ? "Done" : `+${m.points} pts`}</span>
+                  </button>
+                );
+              })}
+            </div>
             <p
-              className="mt-3 text-[14px] leading-relaxed max-w-md"
+              aria-live="polite" className="mt-3 text-[14px] leading-relaxed max-w-md"
               style={{ color: "var(--text-secondary)" }}
             >
               {isConnected
@@ -179,47 +187,13 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
                 : "Connect a wallet to run today's missions and start a streak."}
             </p>
 
-            <div
-              className="mt-5 flex items-center gap-6 text-[14px] flex-wrap"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              <span>
-                Today{" "}
-                <span className="font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>
-                  {doneCount}/3
-                </span>
-              </span>
-              <span>
-                Actions{" "}
-                <span className="font-mono font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>
-                  {isConnected ? totalActions : 0}
-                </span>
-              </span>
-              <span>
-                Resets in{" "}
-                <span className="font-mono font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>
-                  {countdown}
-                </span>
-              </span>
-            </div>
-
-            <div className="mt-6">
+            <div className="mt-5">
               <WeekDots completed={weekLog} />
-              <p
-                className="mt-4 text-[12px] leading-relaxed"
-                style={{ color: "var(--text-faint)" }}
-              >
-                Check in 15, GM 25, GN 25 — and a Bronze soulbound badge.
-                The day resets at 00:00 UTC.
-              </p>
+              <ActivityHistory day={day} log={weekLog} />
             </div>
           </div>
         </div>
 
-        {/* ── one error line, one button ──
-            This is the ONE primary Connect on the page. The cards below
-            (Run all six, Counter, Badge) do not repeat it — they show a
-            disabled state and point back here instead. */}
         <div className="mt-auto pt-7 flex items-end justify-between gap-6 flex-wrap">
           {error ? (
             <p
@@ -236,8 +210,8 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
               {isConnected
                 ? allDone
                   ? "Today is done. See you tomorrow."
-                  : "Three transactions. Once a day. That's the whole habit."
-                : "No account, no email. Just a wallet."}
+                  : "Confirm each mission separately in your wallet."
+                : "A new day starts at 00:00 UTC."}
             </p>
           )}
 
@@ -257,7 +231,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
             <button
               type="button"
               onClick={onRun}
-              disabled={isConnected && (allDone || busy !== null)}
+              disabled={isConnected && (allDone || activeDone || busy !== null)}
               className="btn-primary min-w-[172px]"
             >
               {busy ? (
