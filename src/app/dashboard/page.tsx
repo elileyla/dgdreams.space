@@ -9,7 +9,6 @@ import FiveInOne from "@/components/FiveInOne";
 import NetworkStatusCard from "@/components/ritual/NetworkStatusCard";
 import BadgeCard from "@/components/ritual/BadgeCard";
 import RankCard from "@/components/ritual/RankCard";
-import { BentoGrid } from "@/components/ui/Bento";
 import { useRitual } from "@/hooks/useRitual";
 
 /**
@@ -64,10 +63,10 @@ function DashboardBody() {
           onFinished={() => void refresh()}
         />
 
-        <BentoGrid>
+        <div className="grid gap-4 md:grid-cols-2">
           <BadgeCard />
           <RankCard />
-        </BentoGrid>
+        </div>
       </div>
   );
 }
