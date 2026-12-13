@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Globe, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Globe, Loader2, Star } from "lucide-react";
 
 import { BentoCard } from "@/components/ui/Bento";
 import { NetworkMark } from "@/components/ritual/NetworkPicker";
@@ -15,24 +15,47 @@ import {
 
 const ALL: NetworkConfig[] = ALL_NETWORKS;
 
-const filters = ["Live", "All", "Mainnet", "Testnet", "Low gas"] as const;
+const filters = ["Live", "Favorites", "All", "Mainnet", "Testnet", "Low gas"] as const;
 
 export default function NetworkStatusCard() {
   const { activeChainId, selectNetwork, switching } = useActiveNetwork();
   const [filter, setFilter] = useState<typeof filters[number]>("Live");
   const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  const [favorites, setFavorites] = useState<number[]>([]);
+  useEffect(() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem("dg.favorites") ?? "[]");
+      if (Array.isArray(ids)) setFavorites(ALL.filter(n => ids.includes(n.id)).map(n => n.id));
+    } catch { /* favorites are optional */ }
+    function shortcut(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !document.querySelector('[role="dialog"]')) {
+        e.preventDefault();
+        search.current?.focus();
+        search.current?.select();
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  function toggle(id: number) {
+    const next = favorites.includes(id) ? favorites.filter(n => n !== id) : [...favorites, id];
+    setFavorites(next);
+    try { localStorage.setItem("dg.favorites", JSON.stringify(next)); } catch { /* session only */ }
+  }
   const shown = ALL.filter(n => {
     const matches = [n.name, n.shortName, String(n.id)].some(value =>
       value.toLowerCase().includes(query.trim().toLowerCase()));
     if (!matches) return false;
     switch (filter) {
+      case "Favorites": return favorites.includes(n.id);
       case "Live": return !!NIKBASE_CONTRACTS[n.id];
       case "Mainnet": return !n.isTestnet;
       case "Testnet": return n.isTestnet;
       case "Low gas": return CHEAPEST_CHAIN_IDS.has(n.id);
       case "All": return true;
     }
-  });
+  }).sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)));
   const active = ALL.find((n) => n.id === activeChainId);
 
   return (
@@ -45,7 +68,7 @@ export default function NetworkStatusCard() {
         {active && <strong>{active.name} selected. </strong>}
         Choose a network to switch your wallet. Live networks support daily missions.
       </p>
-      <input type="search" className="network-search" placeholder="Search by name, symbol or chain ID"
+      <input ref={search} aria-keyshortcuts="Control+k Meta+k" type="search" className="network-search" placeholder="Search by name or ID · Ctrl/⌘ K"
         aria-label="Search networks" value={query} onChange={e => setQuery(e.target.value)} />
       <div className="network-filters" role="group" aria-label="Network type">
         {filters.map(f => (
@@ -56,7 +79,7 @@ export default function NetworkStatusCard() {
       </div>
       {!shown.length && (
         <button type="button" className="btn-ghost" onClick={() => {setQuery(""); setFilter("All");}}>
-          No matches · Clear filters
+          {filter === "Favorites" && !favorites.length ? "Star a network to save it · Show all" : "No matches · Clear filters"}
         </button>
       )}
       <ul className="chain-grid" aria-label="Pick a network">
@@ -66,9 +89,10 @@ export default function NetworkStatusCard() {
           const isSwitching = switching && isActive;
 
           return (
-            <li key={n.id}>
+            <li key={n.id} className="relative min-w-0">
               <button
                 type="button"
+                aria-label={`Switch to ${n.name}`}
                 onClick={() => selectNetwork(n.id, { promptConnect: false })}
                 disabled={switching}
                 aria-pressed={isActive}
@@ -105,6 +129,10 @@ export default function NetworkStatusCard() {
                   <small>{!hasContract ? "No missions" : n.isTestnet ? "Testnet" : "Mainnet"}</small>
                 </span>
                 {isActive && <span className="ml-auto" aria-hidden>✓</span>}
+              </button>
+              <button className="favorite-network" type="button" aria-label={`Favorite ${n.name}`}
+                aria-pressed={favorites.includes(n.id)} onClick={() => toggle(n.id)}>
+                <Star size={16} fill={favorites.includes(n.id) ? "currentColor" : "none"} />
               </button>
             </li>
           );

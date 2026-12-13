@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
 import { Trophy } from "lucide-react";
 
@@ -21,23 +21,18 @@ interface LeaderboardResponse {
 export default function RankCard() {
   const { address, isConnected } = useAccount();
   const { streak } = useRitual();
-  const [data, setData] = useState<LeaderboardResponse | null>(null);
-
-  useEffect(() => {
-    if (!isConnected) return;
-    let alive = true;
-    fetch("/api/leaderboard?category=streak&limit=100")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (alive && json) setData(json as LeaderboardResponse);
-      })
-      .catch(() => {
-        /* the board is optional — the page still works without it */
-      });
-    return () => {
-      alive = false;
-    };
-  }, [isConnected, streak]);
+  const { data, isError } = useQuery<LeaderboardResponse>({
+    queryKey: ["streak-rank", streak],
+    enabled: isConnected && streak > 0,
+    staleTime: 300_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await fetch("/api/leaderboard?category=streak&limit=100", { signal });
+      if (!response.ok) throw new Error("Leaderboard unavailable");
+      return response.json();
+    },
+  });
 
   const mine = data?.entries.find(
     (e) => e.walletAddress?.toLowerCase() === address?.toLowerCase()
@@ -49,6 +44,10 @@ export default function RankCard() {
         <p className="text-[14px]" style={{ color: "var(--text-secondary)" }}>
           Connect a wallet to see where you stand.
         </p>
+      ) : !streak ? (
+        <p>Start a streak to see your rank.</p>
+      ) : isError ? (
+        <p>Rank unavailable right now.</p>
       ) : !data ? (
         <p className="text-[14px]" style={{ color: "var(--text-tertiary)" }}>
           Reading the board…
