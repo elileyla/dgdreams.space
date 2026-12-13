@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useRef, useCallback, useEffect, useMemo, useState } from "react";
 import { useAccount, useConfig, useReadContract, useWriteContract } from "wagmi";
 import { getPublicClient } from "@wagmi/core";
 import { isAddress } from "viem";
@@ -45,13 +45,13 @@ const NIKBASE_ABI = [
  *   - which of today's missions are already on chain (an eth_call, the same
  *     one the wallet would run, so a mission that is already done never
  *     shows the user a failed simulation);
- *   - what the streak and the point totals are (read straight from NikBase);
+ *   - what the streak and the action totals are (read straight from NikBase);
  *   - how to run one mission as exactly one transaction.
  *
  * The contract accepts each action once per UTC day, so everything is
  * dropped when the day rolls over.
  */
-export function useRitual() {
+function useRitualState() {
   const { address, isConnected } = useAccount();
   const { activeChainId } = useActiveNetwork();
   const wagmiConfig = useConfig();
@@ -77,12 +77,15 @@ export function useRitual() {
   // The streak and the totals live in the contract, not in the browser.
   const { data: userData, refetch: refetchUser } = useReadContract({
     address: contract,
+    chainId: network?.id,
     abi: NIKBASE_ABI,
     functionName: "getUserData",
     args: account ? [account] : undefined,
     query: {
       enabled: !!contract && !!account && isConnected,
-      refetchInterval: 30_000,
+      staleTime: 30_000,
+      refetchInterval: 60_000,
+      refetchIntervalInBackground: false,
     },
   });
 
@@ -91,7 +94,12 @@ export function useRitual() {
   const totalActions = userData ? Number(userData[2]) : 0;
 
   // ── probe: which of today's three are already done ──────────────────
+  const revision = useRef(0);
+  const scope = [account, network?.id, dayKey].join(":");
+  const currentScope = useRef(scope);
   const probe = useCallback(async () => {
+    if (scope !== currentScope.current || document.hidden) return;
+    const run = ++revision.current;
     if (!isConnected || !account || !network || !contract) {
       setDoneIds(new Set());
       return;
@@ -113,19 +121,36 @@ export function useRitual() {
           return { id: m.id, runnable };
         })
       );
+      if (run !== revision.current) return;
       setDoneIds(
         new Set(results.filter((r) => !r.runnable).map((r) => r.id))
       );
     } catch {
       /* fail open — the wallet's own simulation is the final guard */
     } finally {
-      setProbing(false);
+      if (run === revision.current) setProbing(false);
     }
-  }, [isConnected, account, network, contract, wagmiConfig]);
+  }, [isConnected, account, network, contract, wagmiConfig, scope]);
 
   useEffect(() => {
-    void probe();
-  }, [probe]);
+    revision.current++;
+    currentScope.current = scope;
+    setDoneIds(new Set());
+    setProbing(false);
+    setLastHash(null);
+    setError(null);
+    const onVisible = () => {
+      if (!document.hidden && dayKey === utcDayKey()) {
+        document.removeEventListener("visibilitychange", onVisible);
+        void probe();
+      }
+    };
+    if (document.hidden) document.addEventListener("visibilitychange", onVisible);
+    else onVisible();
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [probe, scope, dayKey]);
 
   // ── UTC rollover: yesterday's flags are stale the moment it passes ───
   useUtcDay(
@@ -133,8 +158,8 @@ export function useRitual() {
       setDoneIds(new Set());
       setDayKey(utcDayKey());
       setError(null);
-      void refetchUser();
-    }, [refetchUser])
+      if (contract && account && isConnected) void refetchUser();
+    }, [refetchUser, contract, account, isConnected])
   );
 
   // ── run one mission ─────────────────────────────────────────────────
@@ -168,7 +193,7 @@ export function useRitual() {
           method: mission.method,
           writeContractAsync: writeContractAsync as never,
         });
-        setLastHash(hash);
+        if (scope === currentScope.current) setLastHash(hash);
 
         const receipt = await waitForReceipt({
           wagmiConfig,
@@ -181,17 +206,18 @@ export function useRitual() {
           throw new Error("The contract rejected this mission.");
         }
 
+        markDayComplete(utcDayKey());
+        if (scope !== currentScope.current) return hash;
         setDoneIds((prev) => {
           const next = new Set(prev);
           next.add(id);
           return next;
         });
-        markDayComplete(utcDayKey());
         void refetchUser();
         void probe();
         return hash;
       } catch (err) {
-        setError(parseTxError(err));
+        if (scope === currentScope.current) setError(parseTxError(err));
         return null;
       } finally {
         setBusy(null);
@@ -207,6 +233,7 @@ export function useRitual() {
       writeContractAsync,
       refetchUser,
       probe,
+      scope,
     ]
   );
 
@@ -234,8 +261,20 @@ export function useRitual() {
     lastHash,
     dayKey,
     runMission,
-    refresh: probe,
+    refresh: async () => {
+      if (scope !== currentScope.current || !contract || !account) return;
+      await Promise.all([probe(), refetchUser()]);
+    },
   };
 }
 
+// The hero, summary, badges, rank and batch runner share one set of reads.
+export const RitualContext = createContext<ReturnType<typeof useRitualState> | null>(null);
+export { useRitualState };
+
+export function useRitual() {
+  const state = useContext(RitualContext);
+  if (!state) throw new Error("Missing ritual provider");
+  return state;
+}
 export default useRitual;
