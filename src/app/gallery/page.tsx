@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { m } from "framer-motion";
-import { Compass, Lock, X } from "lucide-react";
+import Museum from "@/components/universe/Museum";
+import { Lock, X } from "lucide-react";
 import { useAccount, useReadContract, useWaitForTransactionReceipt, useWriteContract, useSwitchChain } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { formatEther } from "viem";
@@ -601,6 +602,11 @@ function BadgeCard({ network, address, onState, onMinted }: BadgeCardProps) {
 }
 
 export default function GalleryPage() {
+  const { address } = useAccount();
+  return <Collection key={address??"visitor"}/>;
+}
+
+function Collection() {
   const { address, isConnected } = useAccount();
   const { openConnectModal } = useConnectModal();
   const [mintedMap, setMintedMap] = useState<Record<number, boolean>>({});
@@ -646,25 +652,8 @@ export default function GalleryPage() {
         />
       ) : null}
       <div className="space-y-4 sm:space-y-6">
-        {/* header */}
-        <div>
-          <p className="kicker flex items-center gap-1.5">
-            <Compass className="w-3.5 h-3.5" strokeWidth={1.75} />
-            The Grand Tour
-          </p>
-          <h1
-            className="mt-1 text-[20px] sm:text-[32px] font-bold"
-            style={{ color: "var(--text-bright)" }}
-          >
-            Gallery
-          </h1>
-          <p className="mt-1 text-[14px]" style={{ color: "var(--text-secondary)" }}>
-            One free mint per wallet, per day, on every network. Extra mints start at the chain&apos;s
-            1-cent rate and double — and transfers are blocked on chain, so each badge is proof you
-            were there.
-          </p>
-        </div>
-
+        <Museum owned={mintedMap} connected={isConnected}/>
+        <p className="text-sm">Preview any network above. Review mint availability, fees and gas below before confirming in your wallet.</p>
         {/* progress */}
         <section
           className="rounded-[20px] p-5"

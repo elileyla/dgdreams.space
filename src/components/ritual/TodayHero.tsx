@@ -3,11 +3,14 @@
 import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
-import { ArrowRight, Check, Loader2, Wallet, Sun, Moon, CalendarCheck } from "lucide-react";
+import { ArrowRight, Check, Loader2, Wallet } from "lucide-react";
 
-import ProgressRing from "@/components/ui/ProgressRing";
+import Image from "next/image";
+import Favorites from "../universe/Favorites";
+import Cabin from "../universe/Cabin";
+import FlightLog from "../universe/FlightLog";
 import WeekDots from "@/components/ui/WeekDots";
-import Dreamy from "./Dreamy";
+
 import ActivityHistory from "./ActivityHistory";
 import { BADGE_TIERS } from "@/lib/soulbound";
 import { NetworkChip } from "@/components/ritual/NetworkPicker";
@@ -40,13 +43,12 @@ interface TodayHeroProps {
   variant?: "full" | "compact";
 }
 
-const missionIcons = { checkIn: CalendarCheck, gm: Sun, gn: Moon };
-
 export default function TodayHero({ variant = "full" }: TodayHeroProps) {
   const { isConnected } = useAccount();
   const { openConnectModal } = useConnectModal();
   const {
     network,
+    account,
     probing,
     contract,
     missions,
@@ -60,7 +62,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
     runMission,
   } = useRitual();
 
-  const [selected, setSelected] = useState<MissionId>("gm");
+  const [selected, setSelected] = useState<MissionId>("checkIn");
   const [weekLog, setWeekLog] = useState<Record<string, true>>({});
   const { countdown, day } = useUtcDay();
 
@@ -100,28 +102,10 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
     : allDone ? "All three missions are complete. Come back after the UTC reset."
     : activeDone ? `${active.label} is complete. Select ${next?.label} to continue.`
     : `${active.blurb} on ${network?.name}. Review the gas fee in your wallet before confirming.`;
-  const ringValue = Math.min(streak, ringMax);
-  const full = variant === "full";
-
   return (
-    <section
-      className="rounded-[24px] overflow-hidden"
-      style={{
-        background: "var(--bg-card)",
-        border: "1px solid var(--border-default)",
-        boxShadow: "var(--shadow-md)",
-      }}
-      aria-label="Today"
-    >
-      <div
-        aria-hidden
-        className="h-[3px] shrink-0"
-        style={{
-          background:
-            "linear-gradient(90deg, var(--accent), var(--mint), var(--cyan))",
-        }}
-      />
-      <div className="today-panel p-4 sm:p-7 lg:p-8 flex flex-col">
+    <section className="orbit-dashboard" aria-label="Today" data-size={variant}>
+      <Cabin key={account}/>
+      <div className="today-panel p-4 sm:p-7 lg:p-8">
         {/* ── date row ── */}
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
@@ -136,90 +120,31 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
           <NetworkChip />
         </div>
 
+        <Favorites/>
         <div className="daily-overview">
           <div>Today<strong>{doneCount} / {missions.length}</strong></div>
           <div>Actions<strong>{isConnected ? totalActions : "—"}</strong></div>
           <div>UTC reset in<strong>{countdown}</strong></div>
         </div>
-        <div className="daily-body">
-          <div className="grid justify-items-center gap-3">
-          <ProgressRing
-            value={ringValue}
-            max={ringMax}
-            size={full ? 168 : 132}
-            stroke={8}
-            caption="day streak"
-          >
-            {/* Plain text, not a motion span: the streak number is the
-                first thing on the page and must paint with the HTML. */}
-            <span
-              className="font-mono font-medium leading-none tabular-nums"
-              style={{
-                fontSize: streak >= 1000 ? 32 : streak >= 100 ? 44 : full ? 64 : 48,
-                letterSpacing: "-0.05em",
-                color: "var(--text-bright)",
-              }}
-            >
-              {isConnected ? streak : "—"}
-            </span>
-          </ProgressRing>
-          <p className="text-center text-[14px]" style={{ color: "var(--text-secondary)" }}>
-            {nextTier ? `${nextTier.label} · ${ringMax - streak} ${ringMax - streak === 1 ? "day" : "days"} to go` : "Legend reached"}
-          </p>
-          </div>
-
-          <div className="min-w-0 w-full">
-            <div className="mission-grid" role="group" aria-label="Choose a mission">
-              {missions.map(m => {
-                const Icon = m.done ? Check : missionIcons[m.id];
-                return (
-                  <button type="button" className="mission-choice" key={m.id}
-                    data-mission={m.id} data-complete={m.done}
-                    disabled={busy !== null} aria-pressed={selected === m.id}
-                    onClick={() => setSelected(m.id)}>
-                    <Icon size={22} aria-hidden />
-                    <strong>{m.label}</strong>
-                    <span>{m.done ? "Done" : busy === m.id ? "Sending" : selected === m.id ? "Selected" : "Select"}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="guide-status">
-              <Dreamy small mode={busy || probing ? "busy" : allDone ? "complete" : selected} />
-              <div>
-                <p className="kicker">Dreamy / Mission guide</p>
-                <p aria-live="polite">{guidance}</p>
-                {isConnected && !busy && !probing && activeDone && next &&
-                  <button type="button" onClick={() => setSelected(next.id)}>Select {next.label} →</button>}
-              </div>
-            </div>
-            <div className="mt-5">
-              <WeekDots completed={weekLog} />
-            </div>
-          </div>
+        <div className="orbit-grid" role="group" aria-label="Choose a mission">
+          {missions.map(m => (
+            <button type="button" key={m.id} data-kind={m.id}
+              disabled={busy !== null} aria-pressed={selected === m.id}
+              onClick={() => setSelected(m.id)}>
+              <Image unoptimized src={"/orbit/"+m.id+".webp"} alt="" width={148} height={148}/>
+              <strong>{m.label}</strong>
+              <span>{m.done ? "✓ Done" : busy === m.id ? "Sending" : selected === m.id ? "Selected" : "Select"}</span>
+            </button>
+          ))}
         </div>
-
-        <div className="mt-auto pt-7 flex items-end justify-between gap-6 flex-wrap">
-          {error ? (
-            <p
-              className="text-[14px] max-w-sm"
-              style={{ color: "var(--danger)" }}
-            >
-              {error}
-            </p>
-          ) : (
-            <p
-              className="text-[14px] max-w-sm"
-              style={{ color: "var(--text-faint)" }}
-            >
-              {isConnected
-                ? allDone
-                  ? "Today is done. See you tomorrow."
-                  : "Confirm each mission separately in your wallet."
-                : "A new day starts at 00:00 UTC."}
-            </p>
-          )}
-
+        <div className="orbit-run">
+          <div aria-live="polite">
+            <p className="orbit-tag">Dreamy / {active.label}</p>
+            <p>{guidance}</p>
+            {error && <p role="alert" style={{color:"var(--danger)"}}>{error}</p>}
+            {isConnected && !busy && !probing && activeDone && next &&
+              <button type="button" className="orbit-link" onClick={() => setSelected(next.id)}>Select {next.label} →</button>}
+          </div>
           <div className="flex items-center gap-4">
             {lastHash && network ? (
               <a
@@ -268,6 +193,14 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
             </button>
           </div>
         </div>
+        <div className="orbit-week">
+          <div>
+            <strong>{isConnected ? streak : "—"} day streak</strong>
+            <p>{!isConnected ? "Connect to see your streak" : nextTier ? nextTier.label + " · " + (ringMax - streak) + "d to go" : "Legend reached"}</p>
+          </div>
+          <WeekDots completed={weekLog} />
+        </div>
+        <FlightLog key={account} wallet={account}/>
         <ActivityHistory day={day} log={weekLog} />
       </div>
     </section>
