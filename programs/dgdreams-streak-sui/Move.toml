@@ -1,0 +1,8 @@
+[package]
+name = "dgdreams"
+edition = "2024.beta"
+
+[dependencies]
+
+[addresses]
+dgdreams = "0x0"

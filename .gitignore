@@ -39,3 +39,6 @@ tmp-motion.mjs
 # Solana program build output + keypairs (keys live outside the repo)
 programs/**/target/
 programs/**/*-keypair.json
+
+# Sui Move build output
+programs/**/build/

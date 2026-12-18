@@ -49,6 +49,8 @@ const nextConfig: NextConfig = {
       "@solana/web3.js",
       "@solana/wallet-adapter-react",
       "@solana/wallet-adapter-base",
+      "@mysten/dapp-kit-react",
+      "@mysten/sui",
     ],
   },
   async rewrites() {

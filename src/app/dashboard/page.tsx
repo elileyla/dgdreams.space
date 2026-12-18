@@ -51,6 +51,27 @@ const SolanaWalletBridge = dynamic(
     ),
   },
 );
+
+const SuiWalletBridge = dynamic(
+  () => import("@/components/sui/SuiWalletBridge"),
+  {
+    ssr: false,
+    loading: () => (
+      <section
+        className="rounded-[24px] px-5 py-10 text-center"
+        style={{
+          background: "var(--bg-card)",
+          border: "1px solid var(--border-default)",
+        }}
+        aria-label="Sui, loading"
+      >
+        <p className="text-[14px]" style={{ color: "var(--text-tertiary)" }}>
+          Loading Sui…
+        </p>
+      </section>
+    ),
+  },
+);
 export default function DashboardPage() {
   // NB: ActiveNetworkProvider lives *inside* AppShell. The hook below must
   // therefore run in a child of AppShell — calling useRitual() here (the
@@ -240,6 +261,9 @@ function DashboardBody() {
       >
         {/* Solana mainnet, lazy: mounts on first Non-EVM open only. */}
         {nonevmOpened ? <SolanaWalletBridge /> : null}
+
+        {/* Sui mainnet, same lazy latch as Solana. */}
+        {nonevmOpened ? <SuiWalletBridge /> : null}
 
         {/* Honest placeholder for the next ecosystem — no fake network,
             no count. TON lands here when its phase ships. */}
