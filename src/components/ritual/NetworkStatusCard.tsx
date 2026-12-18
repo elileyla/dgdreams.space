@@ -9,57 +9,58 @@ import { useActiveNetwork } from "@/lib/activeNetwork";
 import {
   ALL_NETWORKS,
   NIKBASE_CONTRACTS,
-  CHEAPEST_CHAIN_IDS,
   type NetworkConfig,
 } from "@/config/chains";
 
 const ALL: NetworkConfig[] = ALL_NETWORKS;
 
-const filters = ["Live", "All", "Mainnet", "Testnet", "Low gas"] as const;
-
+/**
+ * The network card — the one place the chains are listed, and the one place
+ * they can be picked.
+ *
+ * Each chip is a button. Pressing it hands the chain to `selectNetwork`,
+ * which does the same thing the hero's chip does: records the pick, and asks
+ * the wallet to follow it. Tapping around the list does not open the connect
+ * sheet — that is a deliberate choice, not a browse. So there is still
+ * exactly one answer to "which network am I on?", with two doors into it.
+ *
+ * Step 4: the real project logo leads each chip at 24px (was 14px), the
+ * way it does on the landing page — no coloured dot, no tinted background.
+ * The active chip is lime-soft with a lime border, matching the sidebar's
+ * active nav item.
+ */
 export default function NetworkStatusCard() {
   const { activeChainId, selectNetwork, switching } = useActiveNetwork();
-  const [filter, setFilter] = useState<typeof filters[number]>("Live");
-  const [query, setQuery] = useState("");
-  const shown = ALL.filter(n => {
-    const matches = [n.name, n.shortName, String(n.id)].some(value =>
-      value.toLowerCase().includes(query.trim().toLowerCase()));
-    if (!matches) return false;
-    switch (filter) {
-      case "Live": return !!NIKBASE_CONTRACTS[n.id];
-      case "Mainnet": return !n.isTestnet;
-      case "Testnet": return n.isTestnet;
-      case "Low gas": return CHEAPEST_CHAIN_IDS.has(n.id);
-      case "All": return true;
-    }
-  });
+  const [showAll, setShowAll] = useState(false);
+
+  const live = ALL.filter((n) => !!NIKBASE_CONTRACTS[n.id]);
+  const shown = showAll ? ALL : live;
   const active = ALL.find((n) => n.id === activeChainId);
 
   return (
     <BentoCard
       title="Networks"
       icon={<Globe className="w-4 h-4" strokeWidth={1.75} />}
-      action={<span className="text-[12px]" role="status">{shown.length} of {ALL.length}</span>}
+      action={
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="text-[12px] font-medium hover:underline"
+          style={{ color: "var(--text-tertiary)" }}
+        >
+          {showAll ? `Live only (${live.length})` : `All (${ALL.length})`}
+        </button>
+      }
     >
       <p className="text-[14px] mb-4" style={{ color: "var(--text-secondary)" }}>
-        {active && <strong>{active.name} selected. </strong>}
-        Choose a network to switch your wallet. Live networks support daily missions.
+        {live.length} of {ALL.length} networks have a NikBase contract.
+        {active ? ` You are on ${active.name}.` : ""}{" "}
+        <span style={{ color: "var(--text-faint)" }}>
+          Tap any one to move — the wallet follows.
+        </span>
       </p>
-      <input type="search" className="network-search" placeholder="Search by name, symbol or chain ID"
-        aria-label="Search networks" value={query} onChange={e => setQuery(e.target.value)} />
-      <div className="network-filters" role="group" aria-label="Network type">
-        {filters.map(f => (
-          <button type="button" key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-            {f}
-          </button>
-        ))}
-      </div>
-      {!shown.length && (
-        <button type="button" className="btn-ghost" onClick={() => {setQuery(""); setFilter("All");}}>
-          No matches · Clear filters
-        </button>
-      )}
-      <ul className="chain-grid" aria-label="Pick a network">
+
+      <ul className="flex flex-wrap gap-1.5" role="group" aria-label="Pick a network">
         {shown.map((n) => {
           const isActive = n.id === activeChainId;
           const hasContract = !!NIKBASE_CONTRACTS[n.id];
@@ -77,7 +78,7 @@ export default function NetworkStatusCard() {
                     ? `Switch to ${n.name}`
                     : `${n.name} — no NikBase contract yet`
                 }
-                className="chain-choice"
+                className="flex items-center gap-2 pl-2 pr-3 py-2 rounded-[10px] text-[12px] transition-colors disabled:cursor-wait"
                 style={{
                   background: isActive ? "var(--accent-muted)" : "transparent",
                   border: `1px solid ${
@@ -85,7 +86,7 @@ export default function NetworkStatusCard() {
                       ? "color-mix(in srgb, var(--accent) 40%, transparent)"
                       : "var(--border-default)"
                   }`,
-                  color: isActive ? "var(--text-bright)" : "var(--text-secondary)",
+                  color: isActive ? "var(--text-bright)" : "var(--text-tertiary)",
                   fontWeight: isActive ? 600 : 500,
                 }}
               >
@@ -93,18 +94,24 @@ export default function NetworkStatusCard() {
                   <span className="w-6 h-6 flex items-center justify-center flex-shrink-0">
                     <Loader2
                       className="w-4 h-4 animate-spin"
-                      style={{ color: "var(--text-secondary)" }}
+                      style={{ color: "var(--text-tertiary)" }}
                     />
                   </span>
                 ) : (
                   <NetworkMark network={n} size={24} />
                 )}
 
-                <span className="min-w-0">
-                  <span className="block truncate">{n.name}</span>
-                  <small>{!hasContract ? "No missions" : n.isTestnet ? "Testnet" : "Mainnet"}</small>
-                </span>
-                {isActive && <span className="ml-auto" aria-hidden>✓</span>}
+                {n.shortName}
+
+                {/* An inactive chip without a contract says so in the tooltip;
+                    a hairline dot keeps the count honest without shouting. */}
+                {!hasContract && !isActive ? (
+                  <span
+                    aria-hidden
+                    className="w-1 h-1 rounded-full flex-shrink-0"
+                    style={{ background: "var(--warning)" }}
+                  />
+                ) : null}
               </button>
             </li>
           );
