@@ -33,6 +33,7 @@ const only = valuesOf("--only").map(String);
 
 // ── targets ───────────────────────────────────────────────────────────────
 const TARGETS = [
+  { id: 196, name: "X Layer" },
   { id: 42161, name: "Arbitrum One" },
   { id: 10, name: "OP Mainnet" },
   { id: 1868, name: "Soneium" },
