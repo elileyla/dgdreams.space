@@ -7,7 +7,6 @@ import { ArrowRight, Check, Loader2, Wallet, Sun, Moon, CalendarCheck } from "lu
 
 import ProgressRing from "@/components/ui/ProgressRing";
 import WeekDots from "@/components/ui/WeekDots";
-import Dreamy from "./Dreamy";
 import ActivityHistory from "./ActivityHistory";
 import { BADGE_TIERS } from "@/lib/soulbound";
 import { NetworkChip } from "@/components/ritual/NetworkPicker";
@@ -47,8 +46,6 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
   const { openConnectModal } = useConnectModal();
   const {
     network,
-    probing,
-    contract,
     missions,
     doneCount,
     allDone,
@@ -67,7 +64,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
   // The week strip is a local record; refresh it whenever a mission lands.
   useEffect(() => {
     setWeekLog(readWeekLog());
-  }, [doneCount, day]);
+  }, [doneCount]);
 
   // The date and greeting are wall-clock values: rendering them from
   // `new Date()` at module/prerender time bakes the BUILD date into the
@@ -92,14 +89,8 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
 
   const nextTier = BADGE_TIERS.find(t => t.threshold > streak);
   const ringMax = nextTier?.threshold ?? BADGE_TIERS[BADGE_TIERS.length - 1].threshold;
-  const next = missions.find(m => !m.done);
-  const guidance = !contract ? "Pick a live network to use daily missions."
-    : !isConnected ? `Connect your wallet to ${network?.name ?? "this network"} to start. Each mission needs a separate confirmation.`
-    : busy ? "Waiting for confirmation. You can follow the transaction in your wallet."
-    : probing ? "Checking today’s activity…"
-    : allDone ? "All three missions are complete. Come back after the UTC reset."
-    : activeDone ? `${active.label} is complete. Select ${next?.label} to continue.`
-    : `${active.blurb} on ${network?.name}. Review the gas fee in your wallet before confirming.`;
+  const earned = missions.reduce((sum, m) => sum + (m.done ? m.points : 0), 0);
+  const possible = missions.reduce((sum, m) => sum + m.points, 0);
   const ringValue = Math.min(streak, ringMax);
   const full = variant === "full";
 
@@ -138,6 +129,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
 
         <div className="daily-overview">
           <div>Today<strong>{doneCount} / {missions.length}</strong></div>
+          <div>Points<strong>{earned} / {possible}</strong></div>
           <div>Actions<strong>{isConnected ? totalActions : "—"}</strong></div>
           <div>UTC reset in<strong>{countdown}</strong></div>
         </div>
@@ -164,7 +156,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
             </span>
           </ProgressRing>
           <p className="text-center text-[14px]" style={{ color: "var(--text-secondary)" }}>
-            {nextTier ? `${nextTier.label} · ${ringMax - streak} ${ringMax - streak === 1 ? "day" : "days"} to go` : "Legend reached"}
+            {nextTier ? `${nextTier.label} · Day ${ringMax}` : "Legend reached"}
           </p>
           </div>
 
@@ -179,22 +171,25 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
                     onClick={() => setSelected(m.id)}>
                     <Icon size={22} aria-hidden />
                     <strong>{m.label}</strong>
-                    <span>{m.done ? "Done" : busy === m.id ? "Sending" : selected === m.id ? "Selected" : "Select"}</span>
+                    <span>{m.done ? "Done" : `+${m.points} pts`}</span>
                   </button>
                 );
               })}
             </div>
-            <div className="guide-status">
-              <Dreamy small mode={busy || probing ? "busy" : allDone ? "complete" : selected} />
-              <div>
-                <p className="kicker">Dreamy / Mission guide</p>
-                <p aria-live="polite">{guidance}</p>
-                {isConnected && !busy && !probing && activeDone && next &&
-                  <button type="button" onClick={() => setSelected(next.id)}>Select {next.label} →</button>}
-              </div>
-            </div>
+            <p
+              aria-live="polite" className="mt-3 text-[14px] leading-relaxed max-w-md"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {isConnected
+                ? activeDone
+                  ? `${active.label} is already on chain today. Pick another one, or enjoy the streak.`
+                  : `${active.blurb} — one transaction, ${active.points} points.`
+                : "Connect a wallet to run today's missions and start a streak."}
+            </p>
+
             <div className="mt-5">
               <WeekDots completed={weekLog} />
+              <ActivityHistory day={day} log={weekLog} />
             </div>
           </div>
         </div>
@@ -236,7 +231,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
             <button
               type="button"
               onClick={onRun}
-              disabled={isConnected && (!contract || probing || allDone || activeDone || busy !== null)}
+              disabled={isConnected && (allDone || activeDone || busy !== null)}
               className="btn-primary min-w-[172px]"
             >
               {busy ? (
@@ -268,7 +263,6 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
             </button>
           </div>
         </div>
-        <ActivityHistory day={day} log={weekLog} />
       </div>
     </section>
   );

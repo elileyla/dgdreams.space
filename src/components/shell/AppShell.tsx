@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 
 import { ActiveNetworkProvider } from "@/lib/activeNetwork";
-import { RitualContext, useRitualState } from "@/hooks/useRitual";
 import AppRail from "@/components/shell/AppRail";
 import ScoreRail from "@/components/shell/ScoreRail";
 import MobileNav from "@/components/MobileNav";
@@ -22,11 +21,6 @@ import SiteFooter from "@/components/SiteFooter";
  * column — the same small accent as the landing header and the TodayHero
  * card. Centre column stays capped at 1240px.
  */
-function SharedRitual({ children }: { children: ReactNode }) {
-  const state = useRitualState();
-  return <RitualContext.Provider value={state}>{children}</RitualContext.Provider>;
-}
-
 export default function AppShell({
   children,
   /** widen the centre column when a page has no right rail of its own */
@@ -35,7 +29,8 @@ export default function AppShell({
   children: ReactNode;
   wide?: boolean;
 }) {
-  const layout = (
+  return (
+    <ActiveNetworkProvider>
       <div className="min-h-screen flex">
         <AppRail />
 
@@ -71,10 +66,6 @@ export default function AppShell({
 
         {!wide ? <ScoreRail /> : null}
       </div>
-  );
-  return (
-    <ActiveNetworkProvider>
-      {wide ? layout : <SharedRitual>{layout}</SharedRitual>}
     </ActiveNetworkProvider>
   );
 }
