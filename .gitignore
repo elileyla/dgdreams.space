@@ -35,3 +35,7 @@ scripts/_*.mjs
 scripts/_*.cjs
 tmp-motion.mjs
 
+
+# Solana program build output + keypairs (keys live outside the repo)
+programs/**/target/
+programs/**/*-keypair.json

@@ -24,6 +24,23 @@ export interface SolanaWalletOption {
   readyState: string;
 }
 
+/**
+ * The connected wallet's on-chain streak, as plain data.
+ *
+ * Parsed by the lazy bridge (which owns the @solana imports) so this shell
+ * stays free of them. `todayMask` is already adjusted for the current UTC
+ * day: bit 0 check-in, bit 1 GM, bit 2 GN; a stale stored mask from an
+ * earlier day reads as 0. `streakDays` is likewise the effective streak —
+ * 0 when the last mission day is older than yesterday (UTC).
+ */
+export interface SolanaStreakSnapshot {
+  /** False when the streak PDA doesn't exist yet (no mission ever sent). */
+  accountExists: boolean;
+  streakDays: number;
+  totalPoints: number;
+  todayMask: number;
+}
+
 export interface SolanaWalletState {
   /** False until the lazy wallet-adapter bridge has mounted and synced. */
   available: boolean;
@@ -37,6 +54,18 @@ export interface SolanaWalletState {
   select: (walletName: string) => void;
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
+  /**
+   * Reads the connected wallet's streak PDA. Null until the bridge mounts;
+   * resolves null when no wallet is connected. Rejects on RPC errors.
+   */
+  fetchStreak: (() => Promise<SolanaStreakSnapshot | null>) | null;
+  /**
+   * Sends the given missions (instruction indexes 0 check-in, 1 GM, 2 GN)
+   * in ONE transaction, waits for confirmation, and resolves with the
+   * transaction signature. Null until the bridge mounts. Rejects with an
+   * honest, display-ready message on wallet rejection or on-chain failure.
+   */
+  runMissions: ((missionIndexes: number[]) => Promise<string>) | null;
 }
 
 export const initialSolanaWalletState: SolanaWalletState = {
@@ -51,6 +80,8 @@ export const initialSolanaWalletState: SolanaWalletState = {
   select: () => {},
   connect: async () => {},
   disconnect: async () => {},
+  fetchStreak: null,
+  runMissions: null,
 };
 
 interface SolanaWalletContextValue {

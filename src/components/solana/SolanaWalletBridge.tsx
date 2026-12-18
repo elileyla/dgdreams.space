@@ -5,6 +5,7 @@ import type { WalletError, WalletName } from "@solana/wallet-adapter-base";
 import {
   ConnectionProvider,
   WalletProvider,
+  useConnection,
   useWallet,
 } from "@solana/wallet-adapter-react";
 
@@ -12,7 +13,13 @@ import { solanaDevnetNetwork } from "@/config/solana";
 import {
   initialSolanaWalletState,
   useSetSolanaWalletState,
+  type SolanaStreakSnapshot,
 } from "@/components/solana/SolanaWalletContext";
+import {
+  buildMissionTransaction,
+  describeMissionError,
+  fetchStreakSnapshot,
+} from "@/components/solana/streakProgram";
 
 /**
  * Syncs wallet-adapter state into the app-level Solana context.
@@ -23,6 +30,7 @@ import {
  */
 function SolanaWalletSync() {
   const setState = useSetSolanaWalletState();
+  const { connection } = useConnection();
   const {
     wallets,
     wallet,
@@ -33,7 +41,40 @@ function SolanaWalletSync() {
     select,
     connect,
     disconnect,
+    sendTransaction,
   } = useWallet();
+
+  const fetchStreak =
+    useCallback(async (): Promise<SolanaStreakSnapshot | null> => {
+      if (!publicKey) return null;
+      return fetchStreakSnapshot(connection, publicKey);
+    }, [connection, publicKey]);
+
+  const runMissions = useCallback(
+    async (missionIndexes: number[]): Promise<string> => {
+      if (!publicKey) {
+        throw new Error("Connect a Solana wallet first.");
+      }
+      try {
+        const { transaction, blockhash, lastValidBlockHeight } =
+          await buildMissionTransaction(connection, publicKey, missionIndexes);
+        const signature = await sendTransaction(transaction, connection);
+        const confirmation = await connection.confirmTransaction(
+          { signature, blockhash, lastValidBlockHeight },
+          "confirmed"
+        );
+        if (confirmation.value.err) {
+          throw new Error(
+            `Transaction failed on-chain: ${JSON.stringify(confirmation.value.err)}`
+          );
+        }
+        return signature;
+      } catch (missionError) {
+        throw new Error(describeMissionError(missionError));
+      }
+    },
+    [connection, publicKey, sendTransaction]
+  );
 
   const walletOptions = useMemo(
     () =>
@@ -60,6 +101,8 @@ function SolanaWalletSync() {
       select: (walletName: string) => select(walletName as WalletName),
       connect,
       disconnect,
+      fetchStreak,
+      runMissions,
     }));
   }, [
     walletOptions,
@@ -71,6 +114,8 @@ function SolanaWalletSync() {
     select,
     connect,
     disconnect,
+    fetchStreak,
+    runMissions,
     setState,
   ]);
 

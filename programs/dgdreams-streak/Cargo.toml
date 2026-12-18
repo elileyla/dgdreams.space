@@ -1,0 +1,17 @@
+[package]
+name = "dgdreams-streak"
+version = "0.1.0"
+edition = "2021"
+description = "DGDreams daily on-chain streak program (Solana): check-in / GM / GN missions, per-user PDA state."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+solana-program = { version = "4", default-features = false }
+# System-program instruction constructors + ID (moved out of solana-program in 4.x).
+solana-system-interface = { version = "3.3", default-features = false, features = ["bincode"] }
+
+[profile.release]
+overflow-checks = true
