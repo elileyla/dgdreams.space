@@ -1,17 +1,68 @@
 "use client";
 
 import { useState } from "react";
+import ChainOrbit from "@/components/landing/ChainOrbit";
 import Link from "next/link";
 import Image from "next/image";
 import SiteHeader from "@/components/site/SiteHeader";
-import Dreamy from "@/components/ritual/Dreamy";
-import { ALL_NETWORKS, NETWORK_COUNT, NIKBASE_CONTRACTS } from "@/config/chains";
+import {
+  ALL_NETWORKS,
+  CHEAPEST_CHAIN_IDS,
+  NETWORK_COUNT,
+} from "@/config/chains";
 import { BADGE_TIERS } from "@/lib/soulbound";
-import { MISSIONS, type MissionId } from "@/lib/ritual";
-import { ArrowRight, CalendarCheck, Crown, Gem, Moon, Orbit, Sun, Trophy } from "lucide-react";
+import StreakPreview from "@/components/landing/StreakPreview";
+import {
+  Orbit,
+  Moon,
+  Sun,
+  Gem,
+  Crown,
+  Globe,
+  Flame,
+  ArrowRight,
+  CheckCircle2,
+  ChevronRight,
+  Rocket,
+  Trophy,
+  Wallet,
+} from "lucide-react";
 
-const icons = { checkIn: CalendarCheck, gm: Sun, gn: Moon };
-const liveCount = ALL_NETWORKS.filter(n => NIKBASE_CONTRACTS[n.id]).length;
+/* -------------------------------------------------------------
+   The hero is plain HTML on purpose. The old hero used
+   framer-motion `initial={{ opacity: 0 }}` above the fold, and
+   the motion features load lazily, so the first paint was an
+   empty black page until the animation engine arrived. Nothing
+   above the fold animates in now: the headline, stats and
+   preview render with the server HTML.
+   ------------------------------------------------------------- */
+
+const features = [
+  {
+    icon: Globe,
+    title: `${NETWORK_COUNT} networks, one place`,
+    desc: "Run the same daily rituals on Ethereum, Base, Arbitrum, BNB Chain, GenLayer and more without switching apps.",
+    detail: "15 mainnet + 6 testnet — one wallet, no switching apps.",
+    href: "#networks",
+    link: "View networks",
+  },
+  {
+    icon: Flame,
+    title: "Streaks that pay off",
+    desc: "Keep a daily streak. Finish all three missions in a day to mint a soulbound badge — Bronze from day one — that climbs to Legend as the streak grows.",
+    detail: "Bronze day 1 · Silver 7 · Gold 30 · Diamond 100 · Legend 365",
+    href: "#badges",
+    link: "See the badge ladder",
+  },
+  {
+    icon: Rocket,
+    title: "6-in-1 runner",
+    desc: "Check-in, GM and GN plus three deploys in one click — about 69% less gas than running them separately.",
+    detail: "3 missions + 3 deploys, signed one after another.",
+    href: "/dashboard",
+    link: "Open the ritual",
+  },
+];
 
 const badgeArt = {
   Bronze: { icon: Orbit, color: "#e49a68" },
@@ -21,64 +72,180 @@ const badgeArt = {
   Legend: { icon: Crown, color: "var(--accent)" },
 } as const;
 
+const steps = [
+  {
+    icon: Wallet,
+    title: "Connect",
+    desc: "Link your wallet once. No sign-up, no email.",
+  },
+  {
+    icon: CheckCircle2,
+    title: "Check in",
+    desc: "Run Check in, GM and GN on any supported network.",
+  },
+  {
+    icon: Trophy,
+    title: "Keep it up",
+    desc: "Build your streak, mint your badge, keep it alive.",
+  },
+];
+
+// The network grid renders from the one source of truth in
+// src/config/chains.ts — 15 mainnet + 6 testnet. "Cheapest" is per README:
+// Arbitrum and OP are the cheapest networks here, a full 6-in-1 run costs
+// well under a cent. Display names shorten the two long testnet names so
+// the grid never wraps mid-phrase.
+const networks = ALL_NETWORKS.map((n) => ({
+  name: n.id === 4221 ? "GenLayer" : n.name,
+  logo: n.logo,
+  color: n.color,
+  type: n.isTestnet ? "Testnet" : "Mainnet",
+  cheapest: CHEAPEST_CHAIN_IDS.has(n.id),
+}));
+
+/* A short neon hairline under a section heading: lime → mint → clear. */
+function NeonRule({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`mx-auto mt-5 h-px w-24 ${className}`}
+      style={{
+        background:
+          "linear-gradient(90deg, transparent, var(--accent), var(--mint), transparent)",
+      }}
+    />
+  );
+}
+
 export default function LandingPage() {
-  const [choice, setChoice] = useState<MissionId>("checkIn");
   const [expanded, setExpanded] = useState(false);
   return (
-    <div className="lite-home">
+    <div
+      className="min-h-screen relative overflow-x-clip"
+      style={{ background: "var(--bg-base)" }}
+    >
       <SiteHeader />
-      <main>
-        <section className="lite-intro">
-          <div>
-            <p className="kicker">DGDreams / Daily missions</p>
-            <h1>Build your<br/><span>on-chain streak.</span></h1>
-            <p className="intro-copy">
-              Pick a network, check in and say GM or GN. Come back tomorrow to keep your streak going.
+
+      <section className="relative z-10 px-5 pt-10 sm:pt-14 pb-10">
+        <div className="relative mx-auto grid max-w-[1240px] items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+            <span
+              className="inline-flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full text-[14px] font-medium"
+              style={{
+                background: "var(--bg-card)",
+                border: "1px solid var(--border-strong)",
+                color: "var(--text-secondary)",
+                boxShadow: "0 0 20px rgba(198, 242, 78, 0.12)",
+              }}
+            >
+              <span
+                className="inline-flex items-center justify-center w-5 h-5 rounded-full"
+                style={{
+                  background: "var(--accent)",
+                  color: "var(--accent-contrast)",
+                  boxShadow: "0 0 12px rgba(198, 242, 78, 0.7)",
+                }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-contrast)]" />
+              </span>
+              A minute a day, on chain
+            </span>
+
+            <h1 className="mt-7 mb-6 text-[clamp(2.4rem,6vw,5rem)] font-extrabold leading-[1.04] tracking-[-0.05em]" style={{ color: "var(--text-bright)" }}>
+              One wallet.<br />
+              {NETWORK_COUNT} chains.<br />
+              <span style={{ color: "var(--accent-text)" }}>One daily ritual.</span>
+            </h1>
+            <p className="text-[16px] sm:text-[20px] max-w-lg mb-8 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              Check in, say GM and GN, and build your streak to unlock soulbound badges.
             </p>
-            <div className="flex flex-wrap gap-3 items-center">
-              <Link prefetch={false} href="/dashboard" className="btn-primary">
-                Open dashboard <ArrowRight size={17} />
+
+            <div className="flex flex-col sm:flex-row flex-wrap items-center gap-3">
+              <Link href="/dashboard" className="btn-primary w-full sm:w-auto">
+                Start your streak
+                <ArrowRight className="w-4 h-4" />
               </Link>
-              <a href="#networks" className="btn-ghost">Explore networks</a>
+              <a href="#how" className="btn-ghost w-full sm:w-auto">
+                How it works
+              </a>
             </div>
-            <p className="mt-5 text-[14px]" style={{color:"var(--text-secondary)"}}>
-              Each mission requires a wallet confirmation and network gas.
+            <p
+              className="mt-4 text-[14px]"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Free to use — you only pay network gas. No account, no email.
+              Just a wallet.
             </p>
+
           </div>
-          <div className="mission-sheet" id="how">
-            <div className="guide-head">
-              <Dreamy mode={choice} />
-              <div>
-                <p className="kicker">Dreamy / Mission guide</p>
-                <h2>Plan your day</h2>
-                <p aria-live="polite">
-                  {choice === "checkIn" && "Choose a network and check in to start your daily routine."}
-                  {choice === "gm" && "Say good morning on your selected network with a GM transaction."}
-                  {choice === "gn" && "Sign off with a GN transaction before the next UTC reset."}
-                </p>
-              </div>
-            </div>
-            <div role="group" aria-label="Explore daily missions">
-              {MISSIONS.map(m => {
-                const Icon = icons[m.id];
-                return (
-                  <button type="button" key={m.id} className="mission-line" data-id={m.id}
-                    aria-pressed={choice === m.id} onClick={() => setChoice(m.id)}>
-                    <Icon size={20} aria-hidden />
-                    <strong>{m.label}</strong>
-                    <span>{m.blurb}</span>
-                    <i aria-hidden />
-                  </button>
-                );
-              })}
-            </div>
-            <div className="sheet-note">
-              <span>Resets at 00:00 UTC</span>
-              <a href="#badges">Badge guide ↗</a>
-            </div>
+          <ChainOrbit />
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="scroll-mt-14 relative z-10 py-14 px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-12">
+            <p className="kicker mb-3">How it works</p>
+            <h2
+              className="text-[20px] sm:text-[32px] font-bold"
+              style={{ color: "var(--text-bright)" }}
+            >
+              Three steps, every day
+            </h2>
+            <NeonRule />
           </div>
-        </section>
-              <section id="networks" className="scroll-mt-14 relative z-10 py-14 px-6">
+
+          <div className="grid items-center justify-items-center gap-8 lg:grid-cols-2">
+          <div className="grid gap-3 w-full">
+            {steps.map((s, i) => {
+              const Icon = s.icon;
+              return (
+                <div key={s.title} className="surface p-5 text-left">
+                  <div className="flex items-center justify-between mb-2">
+                    <span
+                      className="inline-flex items-center justify-center w-10 h-10 rounded-[12px]"
+                      style={{
+                        background: "var(--bg-subtle)",
+                        border: "1px solid var(--border-strong)",
+                        color: "var(--accent-text)",
+                      }}
+                    >
+                      <Icon className="w-5 h-5" strokeWidth={1.75} />
+                    </span>
+                    <span
+                      className="font-mono text-[13px] font-semibold"
+                      style={{ color: "var(--mint)" }}
+                    >
+                      0{i + 1}
+                    </span>
+                  </div>
+                  <h3
+                    className="font-bold text-[16px] mb-1.5"
+                    style={{ color: "var(--text-bright)" }}
+                  >
+                    {s.title}
+                  </h3>
+                  <p
+                    className="text-[14px] leading-relaxed"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {s.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+          <StreakPreview />
+          </div>
+        </div>
+      </section>
+
+      {/* The networks — an informative grid, not a static strip.
+          Each chip leads with the project's real logo (24px, from
+          public/logos/ via ALL_NETWORKS), then the name, Mainnet/Testnet,
+          and the mint "Cheapest" pill on Arbitrum + OP only. */}
+      <section id="networks" className="scroll-mt-14 relative z-10 py-14 px-6">
         <div className="max-w-[1240px] mx-auto">
           <p className="kicker text-center mb-2">Runs on</p>
           <h2
@@ -88,11 +255,11 @@ export default function LandingPage() {
             Choose your network
           </h2>
           <p className="text-center text-[14px] mb-8" style={{ color: "var(--text-secondary)" }}>
-            {liveCount} of {NETWORK_COUNT} networks support daily missions. Gas fees vary.
+            Compare networks in the dashboard. Gas costs vary with demand.
           </p>
-
+          <NeonRule className="mb-8" />
           <ul id="network-list" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {(expanded ? ALL_NETWORKS : ALL_NETWORKS.slice(0, 4)).map((n) => (
+            {(expanded ? networks : networks.slice(0, 4)).map((n) => (
               <li
                 key={n.name}
                 className="surface flex items-center gap-2.5 px-3 py-3 text-[14px] font-medium min-w-0 transition-colors hover:border-[var(--border-hover)]"
@@ -118,9 +285,16 @@ export default function LandingPage() {
                   />
                 ) : null}
                 <span className="truncate">{n.name}</span>
-                <span className="ml-auto shrink-0 text-[12px]">
-                  {!NIKBASE_CONTRACTS[n.id] ? "No missions" : n.isTestnet ? "Testnet" : "Mainnet"}
-                </span>
+                {n.cheapest ? (
+                  <span className="badge-mint ml-auto shrink-0">Low gas</span>
+                ) : (
+                  <span
+                    className="ml-auto shrink-0 text-[12px]"
+                    style={{ color: "var(--text-faint)" }}
+                  >
+                    {n.type}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -129,6 +303,73 @@ export default function LandingPage() {
               aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
               {expanded ? "Show fewer networks" : `View all ${NETWORK_COUNT} networks`}
             </button>
+          </div>
+        </div>
+      </section>
+
+      {/* What it does */}
+      <section className="relative z-10 py-14 px-6">
+        <div className="max-w-[1240px] mx-auto">
+          <div className="text-center mb-12">
+            <p className="kicker mb-3">What it does</p>
+            <h2
+              className="text-[20px] sm:text-[32px] font-bold mb-3"
+              style={{ color: "var(--text-bright)" }}
+            >
+              Everything in one place
+            </h2>
+            <p className="text-[16px]" style={{ color: "var(--text-secondary)" }}>
+              A daily routine that is quick to finish and easy to keep.
+            </p>
+            <NeonRule />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {features.map((f) => {
+              const Icon = f.icon;
+              return (
+                <div key={f.title} className="surface p-6">
+                  <span
+                    className="inline-flex items-center justify-center w-10 h-10 rounded-[12px] mb-5"
+                    style={{
+                      background: "var(--bg-subtle)",
+                      border: "1px solid var(--border-strong)",
+                      color: "var(--accent-text)",
+                    }}
+                  >
+                    <Icon className="w-5 h-5" strokeWidth={1.75} />
+                  </span>
+                  <h3
+                    className="font-bold text-[16px] mb-2"
+                    style={{ color: "var(--text-bright)" }}
+                  >
+                    {f.title}
+                  </h3>
+                  <p
+                    className="text-[14px] leading-relaxed"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {f.desc}
+                  </p>
+                  <p
+                    className="mt-3 font-mono text-[12px]"
+                    style={{ color: "var(--text-tertiary)" }}
+                  >
+                    {f.detail}
+                  </p>
+                  <p className="mt-4">
+                    <a
+                      href={f.href}
+                      className="inline-flex items-center gap-1 text-[13px] font-medium"
+                      style={{ color: "var(--mint)" }}
+                    >
+                      {f.link}
+                      <ChevronRight className="w-4 h-4" />
+                    </a>
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -144,10 +385,10 @@ export default function LandingPage() {
               Bronze to Legend
             </h2>
             <p className="text-[16px]" style={{ color: "var(--text-secondary)" }}>
-              Complete all three missions in one UTC day on a badge-enabled network to mint
+              Complete Check-in, GM and GN on a supported network to mint
               your first badge. Keep your streak going to upgrade it.
             </p>
-
+            <NeonRule />
           </div>
           <ol className="grid grid-cols-2 gap-3 md:grid-cols-5 sm:gap-4">
             {BADGE_TIERS.map(({ label, threshold }) => {
@@ -177,7 +418,51 @@ export default function LandingPage() {
         </div>
       </section>
 
-      </main>
+      {/* CTA */}
+      <section className="relative z-10 py-16 px-6">
+        <div
+          className="max-w-3xl mx-auto text-center surface rounded-[24px] p-10 sm:p-14"
+          style={{ boxShadow: "var(--shadow-glow)" }}
+        >
+          <p className="kicker mb-3">One minute a day</p>
+          <h2
+            className="text-[20px] sm:text-[32px] font-bold mb-4"
+            style={{ color: "var(--text-bright)" }}
+          >
+            Ready to start your streak?
+          </h2>
+          <p className="text-[16px] mb-8" style={{ color: "var(--text-secondary)" }}>
+            Connect your wallet and finish today&apos;s rituals in under a minute.
+          </p>
+          <Link href="/dashboard" className="btn-primary">
+            Open the dashboard
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+          <p
+            className="mt-6 font-mono text-[12px]"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            {NETWORK_COUNT} networks · 15 daily actions · No account, no email.
+            Just a wallet.
+          </p>
+        </div>
+      </section>
+
+      {/* Footer banner — wide brand art above the footer. Its dark
+          edges blend into the page background, so no card, border or
+          rounded corners, and no copy on top of it. */}
+      <section className="relative z-10 px-6">
+        <div className="max-w-[1240px] mx-auto">
+          <Image
+            src="/footer-banner.webp"
+            alt="DGDreams"
+            width={2352}
+            height={1008}
+            style={{ width: "100%", height: "auto" }}
+          />
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="relative z-10 py-8 px-6">
         <div
@@ -210,13 +495,13 @@ export default function LandingPage() {
             >
               BambooDrop
             </a>
-            <Link prefetch={false} href="/terms" className="hover:text-[var(--text-secondary)] transition-colors">
+            <Link href="/terms" className="hover:text-[var(--text-secondary)] transition-colors">
               Terms
             </Link>
-            <Link prefetch={false} href="/license" className="hover:text-[var(--text-secondary)] transition-colors">
+            <Link href="/license" className="hover:text-[var(--text-secondary)] transition-colors">
               License
             </Link>
-            <Link prefetch={false} href="/faq" className="hover:text-[var(--text-secondary)] transition-colors">
+            <Link href="/faq" className="hover:text-[var(--text-secondary)] transition-colors">
               FAQ
             </Link>
             <a
@@ -233,7 +518,7 @@ export default function LandingPage() {
           className="max-w-[1240px] mx-auto mt-4 text-center font-mono text-[11px]"
           style={{ color: "var(--text-faint)" }}
         >
-          {NETWORK_COUNT} networks · 3 daily missions · Resets 00:00 UTC
+          {NETWORK_COUNT} networks · 15 daily actions · Resets 00:00 UTC
         </p>
       </footer>
     </div>

@@ -27,30 +27,52 @@ export function useUtcDay(onNewDay?: (newDay: number) => void) {
   const cb = useRef(onNewDay);
   cb.current = onNewDay;
 
-  const lastDay = useRef(day);
-  const showCountdown = !onNewDay;
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    function schedule() {
-      clearTimeout(timer);
-      if (document.hidden) return;
-      const today = utcDayNumber();
-      if (lastDay.current !== today) {
-        lastDay.current = today;
-        setDay(today);
-        cb.current?.(today);
-      }
-      const remaining = msUntilNextUtcMidnight();
-      if (showCountdown) setCountdown(formatCountdown(remaining));
-      timer = setTimeout(schedule, showCountdown ? Math.min(1000, remaining + 50) : remaining + 50);
-    }
-    schedule();
-    document.addEventListener("visibilitychange", schedule);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", schedule);
+    let alive = true;
+
+    // Initialize countdown after mount to avoid hydration mismatch
+    const initCountdown = () => {
+      setCountdown(formatCountdown(msUntilNextUtcMidnight()));
     };
-  }, [showCountdown]);
+
+    const tick = () => {
+      if (!alive) return;
+      const now = utcDayNumber();
+      setDay((prev) => {
+        if (prev !== now) {
+          // crossed 00:00 UTC — tell the caller to drop yesterday's state
+          cb.current?.(now);
+          return now;
+        }
+        return prev;
+      });
+      setCountdown(formatCountdown(msUntilNextUtcMidnight()));
+    };
+
+    // Align to the next UTC midnight, then tick once a second.
+    let timer: ReturnType<typeof setTimeout>;
+    let interval: ReturnType<typeof setInterval>;
+
+    const schedule = () => {
+      // +250ms cushion: a timer firing a hair early must not land on the old day
+      timer = setTimeout(() => {
+        tick();
+        schedule();
+      }, msUntilNextUtcMidnight() + 250);
+    };
+
+    // Initialize after first render to avoid hydration mismatch
+    initCountdown();
+    tick();
+    schedule();
+    interval = setInterval(tick, 1000);
+
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
+  }, []);
 
   return { day, countdown };
 }

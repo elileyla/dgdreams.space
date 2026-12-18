@@ -43,7 +43,7 @@ export const PRIMARY_NAV: NavItem[] = [
     href: "/dashboard",
     label: "Today",
     icon: Sunrise,
-    blurb: "Your streak, today’s missions and activity",
+    blurb: "Your streak, today's missions, your score",
   },
 ];
 

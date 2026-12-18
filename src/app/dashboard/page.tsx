@@ -1,23 +1,32 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useAccount } from "wagmi";
 
 import AppShell from "@/components/shell/AppShell";
 import TodayHero from "@/components/ritual/TodayHero";
-
+import FiveInOne from "@/components/FiveInOne";
 import NetworkStatusCard from "@/components/ritual/NetworkStatusCard";
 import BadgeCard from "@/components/ritual/BadgeCard";
 import RankCard from "@/components/ritual/RankCard";
-import { MISSIONS, markDayComplete } from "@/lib/ritual";
-import { utcDayKey } from "@/lib/utcDay";
 import { useRitual } from "@/hooks/useRitual";
 
-const FiveInOne = dynamic(() => import("@/components/FiveInOne"), {
-  loading: () => <p role="status">Loading batch tools…</p>,
-});
-
+/**
+ * Today.
+ *
+ * One hero, then the run that does all six in one press, then a small
+ * grid of consequences. The old page had a status header, four stat
+ * cards, a chain grid, a rotating cube, a 2048 card and a terminal
+ * status bar — fourteen competing things for a job that takes sixty
+ * seconds.
+ *
+ * The 6-in-1 runner lives here now: /app is gone, so the dashboard is
+ * the one place for the daily loop — hero, networks right below the
+ * hero's points line, runner, badge, rank. The runner's skip list comes
+ * from the same probe as the hero
+ * (chain-qualified "<chainId>:<taskId>" ids), and finishing a run
+ * re-probes so the hero's counts move with it.
+ */
 export default function DashboardPage() {
   // NB: ActiveNetworkProvider lives *inside* AppShell. The hook below must
   // therefore run in a child of AppShell — calling useRitual() here (the
@@ -31,7 +40,6 @@ export default function DashboardPage() {
 }
 
 function DashboardBody() {
-  const [loadBatch, setLoadBatch] = useState(false);
   const { isConnected } = useAccount();
   const { network, account, doneIds, refresh } = useRitual();
 
@@ -44,25 +52,16 @@ function DashboardBody() {
     <div className="space-y-4 sm:space-y-6">
         <TodayHero />
 
+        {/* the network strip sits right below the hero's points line */}
         <NetworkStatusCard />
 
-        <details className="batch-tools" onToggle={event => {
-          if (event.currentTarget.open) setLoadBatch(true);
-        }}>
-          <summary>Batch tools · 3 missions + 3 deployments</summary>
-          {loadBatch && <FiveInOne
+        <FiveInOne
           network={network}
           isConnected={isConnected}
           account={account}
           doneTaskIds={doneTaskIds}
-          onFinished={results => {
-            if (results.some(r => r.status === "done" && MISSIONS.some(m => m.id === r.id))) {
-              markDayComplete(utcDayKey());
-            }
-            void refresh();
-          }}
-        />}
-        </details>
+          onFinished={() => void refresh()}
+        />
 
         <div className="grid gap-4 md:grid-cols-2">
           <BadgeCard />

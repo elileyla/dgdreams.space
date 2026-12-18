@@ -33,6 +33,7 @@
 |---|---|
 | 🔁 **One wallet, many chains** | Connect with RainbowKit, switch networks seamlessly |
 | ✅ **3 daily tasks per network** | Check-in, GM, GN — a new day starts at **00:00 UTC** |
+| ⭐ **65 points per full day** | Check-in 15 · GM 25 · GN 25 |
 | 🚀 **6-in-1 runner** | Check-In + GM + GN plus three deploys in one click, ~**69% less gas** than the full-featured contracts |
 | <img src="https://dgdreams.space/genlayer-spinner.svg" alt="" width="18" /> **GenLayer AI contracts** | Python-based Intelligent Contract using `genlayer-js` SDK |
 | 🏆 **Soulbound NFT streaks** | Mint a tiered NFT (Bronze → Legend) after your first full day — tiers climb with your streak |
@@ -46,11 +47,11 @@
 
 Users can run the same 3 daily tasks on any supported network:
 
-1. **Daily Check-In** — Start the day, build your streak
-2. **GM** — Morning greeting
-3. **GN** — Night sign-off
+1. **Daily Check-In** (15 points) — Start the day, build your streak
+2. **GM** (25 points) — Morning greeting
+3. **GN** (25 points) — Night sign-off
 
-Each task writes to an on-chain contract that tracks streaks, action counts, and daily resets.
+A full day is worth **65 points**. Each task writes to an on-chain contract that tracks streaks, action counts, and daily resets.
 
 The day rolls over at **00:00 UTC** — the same boundary for every user in every
 timezone, because the contract buckets days as `block.timestamp / 1 days`. The app
@@ -141,7 +142,7 @@ src/
 │   └── chains.ts        # All 21 chain definitions & NetworkConfig
 ├── lib/
 │   ├── utcDay.ts        # 00:00 UTC boundary shared by the whole app
-│   ├── ritual.ts        # The three missions
+│   ├── ritual.ts        # The three missions and their points
 │   ├── sequence.ts      # Multi-step runner used by the 6-in-1 card
 │   ├── missionSender.ts # Transaction broadcast (wagmi + GenLayer paths)
 │   ├── badge.ts         # Grand Tour badge helpers

@@ -26,11 +26,11 @@ export interface LeaderboardStats {
 export async function GET(request: NextRequest) {
   await ensureTables();
   const { searchParams } = new URL(request.url);
-  const rawCategory = searchParams.get("category") || "streak";
+  const rawCategory = searchParams.get("category") || "litevm";
   const category: LeaderboardCategory =
     rawCategory === "streak" || rawCategory === "litevm"
       ? rawCategory
-      : "streak";
+      : "litevm";
   const chain = searchParams.get("chain") || "all";
   const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "50", 10) || 50, 1), 100);
 
@@ -88,20 +88,20 @@ export async function GET(request: NextRequest) {
       const [data, agg] = await Promise.all([
         // Same chain filter as the stats query, so the list and the totals
         // always describe the same set of wallets.
-        db.select({ walletAddress: litevmStats.walletAddress, totalAct: litevmStats.totalAct, totalCi: litevmStats.totalCi, chain: litevmStats.chain }).from(litevmStats).where(where).orderBy(desc(litevmStats.totalAct)).limit(limit),
+        db.select().from(litevmStats).where(where).orderBy(desc(litevmStats.totalPoints)).limit(limit),
         db
           .select({
             totalPlayers: count(),
-            totalValue: sum(litevmStats.totalAct),
-            avgValue: avg(litevmStats.totalAct),
+            totalValue: sum(litevmStats.totalPoints),
+            avgValue: avg(litevmStats.totalPoints),
           })
           .from(litevmStats)
           .where(where),
       ]);
       rows = data.map((s) => ({
         walletAddress: s.walletAddress,
-        value: s.totalAct ?? 0,
-        secondary: `${s.totalCi ?? 0} check-ins`,
+        value: s.totalPoints ?? 0,
+        secondary: `${s.playCount ?? 0} games · hs ${s.highScore ?? 0}`,
         network: s.chain || LITVM_NETWORK,
       }));
       stats = {
