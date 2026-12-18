@@ -6,7 +6,7 @@ import SiteHeader from "@/components/site/SiteHeader";
 import {
   ALL_NETWORKS,
   CHEAPEST_CHAIN_IDS,
-  NETWORK_COUNT,
+  TOTAL_NETWORK_COUNT,
 } from "@/config/chains";
 import StreakPreview from "@/components/landing/StreakPreview";
 import {
@@ -42,9 +42,9 @@ import {
 const features = [
   {
     icon: Globe,
-    title: `${NETWORK_COUNT} networks, one place`,
-    desc: "Run the same daily rituals on Ethereum, Base, Arbitrum, BNB Chain, GenLayer and more without switching apps.",
-    detail: "15 mainnet + 6 testnet — one wallet, no switching apps.",
+    title: `${TOTAL_NETWORK_COUNT} networks, one place`,
+    desc: "Run the same daily rituals on Ethereum, Base, Arbitrum, BNB Chain, GenLayer, Solana, Sui and more without switching apps.",
+    detail: "21 EVM (15 mainnet + 6 testnet) + Solana + Sui — one ritual, no switching apps.",
     href: "#networks",
     link: "View networks",
   },
@@ -97,13 +97,18 @@ const steps = [
 // Arbitrum and OP are the cheapest networks here, a full 6-in-1 run costs
 // well under a cent. Display names shorten the two long testnet names so
 // the grid never wraps mid-phrase.
-const networks = ALL_NETWORKS.map((n) => ({
-  name: n.id === 4221 ? "GenLayer" : n.name,
-  logo: n.logo,
-  color: n.color,
-  type: n.isTestnet ? "Testnet" : "Mainnet",
-  cheapest: CHEAPEST_CHAIN_IDS.has(n.id),
-}));
+const networks = [
+  ...ALL_NETWORKS.map((n) => ({
+    name: n.id === 4221 ? "GenLayer" : n.name,
+    logo: n.logo,
+    color: n.color,
+    type: n.isTestnet ? "Testnet" : "Mainnet",
+    cheapest: CHEAPEST_CHAIN_IDS.has(n.id),
+  })),
+  // Non-EVM ecosystems (dashboard Non-EVM tab), both mainnet.
+  { name: "Solana", logo: "/logos/solana.svg", color: "#9945FF", type: "Mainnet", cheapest: false },
+  { name: "Sui", logo: "/logos/sui.svg", color: "#298DFF", type: "Mainnet", cheapest: false },
+];
 
 /* A short neon hairline under a section heading: lime → mint → clear. */
 function NeonRule({ className = "" }: { className?: string }) {
@@ -223,7 +228,7 @@ export default function LandingPage() {
               className="text-[16px] sm:text-[20px] max-w-2xl mb-9 leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
             >
-              Connect once. Check in, say GM and GN across {NETWORK_COUNT}{" "}
+              Connect once. Check in, say GM and GN across {TOTAL_NETWORK_COUNT}{" "}
               networks, keep a streak and unlock soulbound badges.
             </p>
 
@@ -258,7 +263,7 @@ export default function LandingPage() {
             />
             <div className="grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-lg mt-6">
               {[
-                { value: String(NETWORK_COUNT), label: "Networks" },
+                { value: String(TOTAL_NETWORK_COUNT), label: "Networks" },
                 { value: "3", label: "Daily rituals" },
                 { value: "1d", label: "To first badge" },
               ].map((s) => (
@@ -564,7 +569,7 @@ export default function LandingPage() {
             className="mt-6 font-mono text-[12px]"
             style={{ color: "var(--text-tertiary)" }}
           >
-            {NETWORK_COUNT} networks · 15 daily actions · No account, no email.
+            {TOTAL_NETWORK_COUNT} networks · 15 daily actions · No account, no email.
             Just a wallet.
           </p>
         </div>
@@ -642,7 +647,7 @@ export default function LandingPage() {
           className="max-w-[1240px] mx-auto mt-4 text-center font-mono text-[11px]"
           style={{ color: "var(--text-faint)" }}
         >
-          {NETWORK_COUNT} networks · 15 daily actions · Resets 00:00 UTC
+          {TOTAL_NETWORK_COUNT} networks · 15 daily actions · Resets 00:00 UTC
         </p>
       </footer>
     </div>

@@ -10,14 +10,14 @@ import {
   Star,
 } from "lucide-react";
 import DashboardLayout from "@/components/DashboardLayout";
-import { NETWORK_COUNT } from "@/config/chains";
+import { NETWORK_COUNT, TOTAL_NETWORK_COUNT } from "@/config/chains";
 
 const faqs = [
   {
     category: "Getting Started",
     icon: Wallet,
     items: [
-      { q: "What is DGDreams?", a: `DGDreams is a cross-chain on-chain operations dashboard that gamifies daily Web3 activity. It tracks your streaks and points across ${NETWORK_COUNT} networks (20 EVM chains plus GenLayer) through a unified mission-control interface.` },
+      { q: "What is DGDreams?", a: `DGDreams is a cross-chain on-chain operations dashboard that gamifies daily Web3 activity. It tracks your streaks and points across ${TOTAL_NETWORK_COUNT} networks (${NETWORK_COUNT} EVM chains including GenLayer, plus Solana and Sui) through a unified mission-control interface.` },
       { q: "How do I connect my wallet?", a: "Click the 'Connect Wallet' button in the top bar. DGDreams supports any wallet through RainbowKit — MetaMask, WalletConnect, Rainbow, Ledger, and more." },
       { q: "Which networks are supported?", a: "We support 15 mainnets (Base, HyperEVM, Unichain, Tempo, Robinhood Chain, Ethereum, Ink, Arc, Soneium, XRP EVM, Elysium, BNB Chain, opBNB, Arbitrum One, OP Mainnet) and 6 testnets (GIWA Sepolia, LITVM Liteforge, SimpleChain, GenLayer Bradbury, Maroo Testnet, DogeOS Chikyū Testnet)." },
     ],
