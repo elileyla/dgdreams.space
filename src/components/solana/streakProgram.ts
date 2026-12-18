@@ -64,6 +64,20 @@ const EMPTY_SNAPSHOT: SolanaStreakSnapshot = {
  * per IP and are intermittently unreachable from some networks; a single
  * failed request must not surface as a broken card.
  */
+const RPC_TIMEOUT_MS = 8_000;
+
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(
+        () => reject(new Error("Solana RPC request timed out")),
+        RPC_TIMEOUT_MS
+      )
+    ),
+  ]);
+}
+
 async function withRpcFailover<T>(
   primary: Connection,
   read: (connection: Connection) => Promise<T>
@@ -78,7 +92,7 @@ async function withRpcFailover<T>(
   for (let round = 0; round < 2; round++) {
     for (const connection of connections) {
       try {
-        return await read(connection);
+        return await withTimeout(read(connection));
       } catch (error) {
         lastError = error;
       }
@@ -88,6 +102,50 @@ async function withRpcFailover<T>(
     }
   }
   throw lastError;
+}
+
+/**
+ * Confirms a transaction by polling signature status over HTTP. The
+ * websocket-based connection.confirmTransaction hangs (and churns
+ * reconnects) on networks where wss to the public devnet endpoint is
+ * blocked, so it is deliberately not used anywhere in this flow.
+ */
+export async function confirmSignature(
+  connection: Connection,
+  signature: string,
+  lastValidBlockHeight: number
+): Promise<void> {
+  for (let attempt = 0; attempt < 45; attempt++) {
+    const status = await withRpcFailover(connection, async (rpc) => {
+      const [result] = (
+        await rpc.getSignatureStatuses([signature], {
+          searchTransactionHistory: true,
+        })
+      ).value;
+      return result;
+    }).catch(() => null);
+    if (status) {
+      if (status.err) {
+        throw new Error(
+          `Transaction failed on-chain: ${JSON.stringify(status.err)}`
+        );
+      }
+      if (
+        status.confirmationStatus === "confirmed" ||
+        status.confirmationStatus === "finalized"
+      ) {
+        return;
+      }
+    }
+    const blockHeight = await withRpcFailover(connection, (rpc) =>
+      rpc.getBlockHeight("confirmed")
+    ).catch(() => null);
+    if (blockHeight !== null && blockHeight > lastValidBlockHeight) {
+      throw new Error("Transaction expired: blockhash no longer valid");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  throw new Error("Transaction confirmation timed out");
 }
 
 export async function fetchStreakSnapshot(
@@ -171,7 +229,21 @@ export async function buildMissionTransaction(
  */
 export function describeMissionError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
+  const name = error instanceof Error ? error.name : "";
   const lower = message.toLowerCase();
+
+  // The wallet-standard adapter throws WalletSendTransactionError before
+  // any popup when the wallet account doesn't include the devnet chain —
+  // i.e. Phantom is still in mainnet mode.
+  if (
+    name === "WalletSendTransactionError" ||
+    lower.includes("walletsendtransactionerror")
+  ) {
+    return "Your wallet is not on devnet. In Phantom, enable Settings → Developer Settings → Testnet Mode (Devnet), then try again.";
+  }
+  if (lower.includes("timed out") || lower.includes("timeout")) {
+    return "Devnet RPC did not respond. Check your connection and try again.";
+  }
 
   if (
     lower.includes("rejected") ||

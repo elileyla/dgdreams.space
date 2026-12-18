@@ -17,6 +17,7 @@ import {
 } from "@/components/solana/SolanaWalletContext";
 import {
   buildMissionTransaction,
+  confirmSignature,
   describeMissionError,
   fetchStreakSnapshot,
 } from "@/components/solana/streakProgram";
@@ -56,18 +57,12 @@ function SolanaWalletSync() {
         throw new Error("Connect a Solana wallet first.");
       }
       try {
-        const { transaction, blockhash, lastValidBlockHeight } =
+        const { transaction, lastValidBlockHeight } =
           await buildMissionTransaction(connection, publicKey, missionIndexes);
         const signature = await sendTransaction(transaction, connection);
-        const confirmation = await connection.confirmTransaction(
-          { signature, blockhash, lastValidBlockHeight },
-          "confirmed"
-        );
-        if (confirmation.value.err) {
-          throw new Error(
-            `Transaction failed on-chain: ${JSON.stringify(confirmation.value.err)}`
-          );
-        }
+        // HTTP polling, not websocket confirmTransaction: wss to the
+        // public devnet endpoint hangs on some networks.
+        await confirmSignature(connection, signature, lastValidBlockHeight);
         return signature;
       } catch (missionError) {
         throw new Error(describeMissionError(missionError));
