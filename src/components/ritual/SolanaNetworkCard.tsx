@@ -179,42 +179,31 @@ export default function SolanaNetworkCard() {
       if (!publicKey || busy || missions.length === 0) return;
       setBusy(kind);
       setError(null);
-      setOptimistic((prev) => new Set([...prev, ...missions]));
-      try {
-        const sig = await sendMissions(sendTransaction, publicKey, missions);
-        setLastSig(sig);
-        // Keep the optimistic ticks; the re-read confirms them on chain.
-        void refresh();
-      } catch (err) {
-        if (isDuplicateMissionError(err)) {
-          setError(describeSolanaError(err));
-          if (kind === "all") {
-            // One duplicate fails the whole Run-all transaction, so the
-            // other missions did NOT land — drop their optimistic ticks
-            // and let the re-read show what is actually done.
-            setOptimistic((prev) => {
-              const next = new Set(prev);
-              for (const m of missions) {
-                if (!chainDone.has(m)) next.delete(m);
-              }
-              return next;
-            });
+      // Run all sends one transaction PER mission, sequentially: each
+      // mission must land as its own on-chain transaction (activity
+      // counters count transactions, not instructions).
+      for (const mission of missions) {
+        setOptimistic((prev) => new Set([...prev, mission]));
+        try {
+          const sig = await sendMissions(sendTransaction, publicKey, [mission]);
+          setLastSig(sig);
+        } catch (err) {
+          if (isDuplicateMissionError(err)) {
+            // Already on chain today — the tick was right; keep going.
+            continue;
           }
-          // Single mission: already on chain today, the tick was right.
-          void refresh();
-        } else {
           setOptimistic((prev) => {
             const next = new Set(prev);
-            for (const m of missions) {
-              if (!chainDone.has(m)) next.delete(m);
-            }
+            if (!chainDone.has(mission)) next.delete(mission);
             return next;
           });
           setError(describeSolanaError(err));
+          break;
         }
-      } finally {
-        setBusy(null);
       }
+      // Keep the optimistic ticks; the re-read confirms them on chain.
+      void refresh();
+      setBusy(null);
     },
     [publicKey, busy, sendTransaction, refresh, chainDone],
   );
@@ -415,7 +404,7 @@ export default function SolanaNetworkCard() {
                 ? "No account, no email. Just a wallet."
                 : allDone
                   ? "Today is done. See you tomorrow."
-                  : "Three missions. One transaction with Run all, or one by one."}
+                  : "Three missions, three transactions — Run all sends them back to back."}
             </p>
           )}
 

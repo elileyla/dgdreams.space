@@ -175,47 +175,37 @@ export default function SuiNetworkCard() {
       if (!address || busy || missions.length === 0) return;
       setBusy(kind);
       setError(null);
-      setOptimistic((prev) => new Set([...prev, ...missions]));
-      try {
-        const digest = await sendMissions(
-          (transaction) => dAppKit.signAndExecuteTransaction({ transaction }),
-          address,
-          missions,
-          chainState?.objectId ?? null,
-        );
-        setLastDigest(digest);
-        // Keep the optimistic ticks; the re-read confirms them on chain.
-        void refresh();
-      } catch (err) {
-        if (isDuplicateMissionError(err)) {
-          setError(describeSuiError(err));
-          if (kind === "all") {
-            // One duplicate aborts the whole Run-all PTB, so the other
-            // missions did NOT land — drop their optimistic ticks and
-            // let the re-read show what is actually done.
-            setOptimistic((prev) => {
-              const next = new Set(prev);
-              for (const m of missions) {
-                if (!chainDone.has(m)) next.delete(m);
-              }
-              return next;
-            });
+      // Run all sends one transaction PER mission, sequentially: each
+      // mission must land as its own on-chain transaction (activity
+      // counters count transactions, not PTB commands). The first send
+      // creates the Streak object if needed; later sends re-find it.
+      for (const mission of missions) {
+        setOptimistic((prev) => new Set([...prev, mission]));
+        try {
+          const digest = await sendMissions(
+            (transaction) => dAppKit.signAndExecuteTransaction({ transaction }),
+            address,
+            [mission],
+            chainState?.objectId ?? null,
+          );
+          setLastDigest(digest);
+        } catch (err) {
+          if (isDuplicateMissionError(err)) {
+            // Already on chain today — the tick was right; keep going.
+            continue;
           }
-          // Single mission: already on chain today, the tick was right.
-          void refresh();
-        } else {
           setOptimistic((prev) => {
             const next = new Set(prev);
-            for (const m of missions) {
-              if (!chainDone.has(m)) next.delete(m);
-            }
+            if (!chainDone.has(mission)) next.delete(mission);
             return next;
           });
           setError(describeSuiError(err));
+          break;
         }
-      } finally {
-        setBusy(null);
       }
+      // Keep the optimistic ticks; the re-read confirms them on chain.
+      void refresh();
+      setBusy(null);
     },
     [address, busy, dAppKit, refresh, chainDone, chainState],
   );
@@ -425,7 +415,7 @@ export default function SuiNetworkCard() {
                 ? "No account, no email. Just a wallet."
                 : allDone
                   ? "Today is done. See you tomorrow."
-                  : "Three missions. One transaction with Run all, or one by one."}
+                  : "Three missions, three transactions — Run all sends them back to back."}
             </p>
           )}
 
