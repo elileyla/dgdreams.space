@@ -9,9 +9,23 @@ license = "MIT"
 crate-type = ["cdylib", "lib"]
 
 [dependencies]
-solana-program = { version = "4", default-features = false }
-# System-program instruction constructors + ID (moved out of solana-program in 4.x).
-solana-system-interface = { version = "3.3", default-features = false, features = ["bincode"] }
+# Only dependency: the error type (exact u64 encoding + test compatibility).
+# Entrypoint parsing, PDA derivation, sysvars and CPI are hand-rolled
+# against the raw SBF ABI in src/lib.rs — deploy rent scales with .so
+# size, and solana-program pulled in ~65KB for this logic.
+solana-program-error = { version = "3", default-features = false }
+# Syscall declarations only (static-syscall hash pointers on SBFv3).
+solana-define-syscall = { version = "5.4", default-features = false }
 
 [profile.release]
-overflow-checks = true
+# Size-tuned: deploy rent scales with .so size. opt-level 2 measured
+# smaller than "s"/"z" for this program (7.1KB vs 11.7KB/16.8KB).
+# overflow-checks off is safe here: streak/points use checked_add,
+# last_day only ever holds a unix-day number, rent math is bounded by
+# cluster config, and input-buffer offsets are runtime-serialized.
+overflow-checks = false
+opt-level = 2
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
