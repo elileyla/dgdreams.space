@@ -97,7 +97,7 @@ export default function SybilRiskPage() {
                 onClick={() => void load()}
                 disabled={loading}
                 className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-opacity hover:opacity-80 disabled:opacity-40"
-                style={{ background: "rgba(0,212,255,0.1)", border: "1px solid rgba(0,212,255,0.25)", color: "var(--accent-text)" }}
+                style={{ background: "color-mix(in srgb, var(--accent) 10%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 25%, transparent)", color: "var(--accent-text)" }}
               >
                 <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
                 Refresh
@@ -170,7 +170,7 @@ function NoDataNote({ report, address }: { report: SybilReport; address?: string
 
       <div
         className="rounded-lg p-3 mt-4"
-        style={{ background: "rgba(0,212,255,0.05)", border: "1px solid rgba(0,212,255,0.2)" }}
+        style={{ background: "color-mix(in srgb, var(--accent) 5%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 20%, transparent)" }}
       >
         <p className="text-[12px] text-[var(--accent-text)] font-medium mb-1">To get a real score</p>
         <ul className="text-[12px] text-[var(--text-tertiary)] space-y-1 leading-relaxed">
@@ -396,7 +396,7 @@ function ScoreCard({ report, address }: { report: SybilReport; address?: string 
       {/* ── disclaimers: the caveats belong next to the number, not buried ── */}
       <section
         className="rounded-xl p-4 flex items-start gap-3"
-        style={{ background: "rgba(0,212,255,0.05)", border: "1px solid rgba(0,212,255,0.2)" }}
+        style={{ background: "color-mix(in srgb, var(--accent) 5%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 20%, transparent)" }}
       >
         <Info className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "var(--accent-text)" }} />
         <div>

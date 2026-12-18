@@ -13,14 +13,14 @@ export default function LicensePage() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           className="glass-panel rounded-xl p-6 relative overflow-hidden"
-          style={{ border: "1px solid rgba(0,212,255,0.15)" }}
+          style={{ border: "1px solid color-mix(in srgb, var(--accent) 15%, transparent)" }}
         >
           <div className="absolute top-0 right-0 w-48 h-48 opacity-[0.03]"
             style={{ background: "radial-gradient(circle at top right, var(--accent), transparent 70%)" }} />
           <div className="relative">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-                style={{ background: "rgba(0,212,255,0.12)", border: "1px solid rgba(0,212,255,0.3)" }}>
+                style={{ background: "color-mix(in srgb, var(--accent) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 30%, transparent)" }}>
                 <Scale className="w-5 h-5 text-[var(--accent-text)]" />
               </div>
               <div>

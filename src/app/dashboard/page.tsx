@@ -7,6 +7,7 @@ import AppShell from "@/components/shell/AppShell";
 import TodayHero from "@/components/ritual/TodayHero";
 import FiveInOne from "@/components/FiveInOne";
 import NetworkStatusCard from "@/components/ritual/NetworkStatusCard";
+import SolanaNetworkCard from "@/components/ritual/SolanaNetworkCard";
 import BadgeCard from "@/components/ritual/BadgeCard";
 import RankCard from "@/components/ritual/RankCard";
 import { BentoGrid } from "@/components/ui/Bento";
@@ -55,6 +56,10 @@ function DashboardBody() {
 
         {/* the network strip sits right below the hero's points line */}
         <NetworkStatusCard />
+
+        {/* Solana (devnet, wallet-only slice) sits below the EVM networks,
+            above the runner — order: hero, networks, Solana, run, badge/rank */}
+        <SolanaNetworkCard />
 
         <FiveInOne
           network={network}

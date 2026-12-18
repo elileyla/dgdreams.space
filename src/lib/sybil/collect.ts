@@ -21,7 +21,10 @@ import {
   walletSocials,
   walletStreaks,
 } from "@/db/schema";
-import { getNetworkConfig, mainnetNetworks, testnetNetworks } from "@/config/chains";
+import {
+  getNetworkConfig,
+  getNetworkConfigByActivityChain,
+} from "@/config/chains";
 import { scoreProfile } from "./engine";
 import type { NetworkFacts, SybilReport, WalletProfile } from "./types";
 
@@ -196,12 +199,12 @@ export async function buildProfile(
 
   // Network breadth comes from the recorded action history plus the network the
   // streak was last verified on — the only two places a network is named.
-  const everyNetwork = [...mainnetNetworks, ...testnetNetworks];
+  // Stored activity chains are slugs ("genlayer", "litvm"), so resolve them
+  // through the slug map instead of comparing against display names, which
+  // never matched and silently undercounted those networks.
   const networks = new Set<number>();
   for (const a of actions) {
-    const cfg = everyNetwork.find(
-      (n) => n.name.toLowerCase() === a.chain.toLowerCase()
-    );
+    const cfg = getNetworkConfigByActivityChain(a.chain);
     if (cfg) networks.add(cfg.id);
   }
   if (streak?.chainId) networks.add(streak.chainId);

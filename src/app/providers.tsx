@@ -1,6 +1,8 @@
 "use client";
 
 import { type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { LazyMotion, m } from "framer-motion";
 import { WagmiProvider, http, fallback, createConfig, type Transport } from "wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,7 +10,21 @@ import { RainbowKitProvider, darkTheme, lightTheme } from "@rainbow-me/rainbowki
 import { connectorsForWallets } from "@rainbow-me/rainbowkit";
 import { metaMaskWallet, walletConnectWallet, rainbowWallet, ledgerWallet } from "@rainbow-me/rainbowkit/wallets";
 import { allChains } from "@/config/chains";
+import { SolanaWalletStateProvider } from "@/components/solana/SolanaWalletContext";
 import { useIsLightTheme } from "@/hooks/useIsLightTheme";
+
+/**
+ * The Solana wallet-adapter bridge is lazy-loaded (ssr: false) and mounted
+ * only on /dashboard, as a sibling of the app tree rather than a wrapper
+ * around it. The statically-imported SolanaWalletStateProvider above is a
+ * dependency-free shell the bridge syncs into, so the landing bundle and
+ * SSR never pay for @solana/wallet-adapter and children never remount when
+ * the bridge loads.
+ */
+const SolanaWalletBridge = dynamic(
+  () => import("@/components/solana/SolanaWalletBridge"),
+  { ssr: false }
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -116,11 +132,16 @@ function DynamicRainbowKitProvider({ children }: { children: ReactNode }) {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+
   return (
     <WagmiProvider config={_wagmiConfig}>
       <QueryClientProvider client={queryClient}>
         <LazyMotion features={loadMotionFeatures} strict>
-          <DynamicRainbowKitProvider>{children}</DynamicRainbowKitProvider>
+          <SolanaWalletStateProvider>
+            {pathname === "/dashboard" ? <SolanaWalletBridge /> : null}
+            <DynamicRainbowKitProvider>{children}</DynamicRainbowKitProvider>
+          </SolanaWalletStateProvider>
         </LazyMotion>
       </QueryClientProvider>
     </WagmiProvider>

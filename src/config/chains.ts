@@ -372,6 +372,13 @@ export const elysiumMainnetChain = /*#__PURE__*/ defineChain({
 
 export interface NetworkConfig {
   id: number;
+  /**
+   * Which wallet/contract ecosystem this network belongs to. Absent means
+   * EVM — every entry in ALL_NETWORKS / allChains is EVM. Non-EVM entries
+   * (Solana, TON) live outside those lists until their missions are live,
+   * so they never reach wagmi or the public network count.
+   */
+  ecosystem?: "evm" | "solana" | "ton";
   name: string;
   shortName: string;
   nativeCurrency: { decimals: number; name: string; symbol: string };
@@ -614,6 +621,34 @@ export const testnetNetworks: NetworkConfig[] = [
 export function getNetworkConfig(chainId: number): NetworkConfig | undefined {
   return [...mainnetNetworks, ...testnetNetworks].find(
     (n) => n.id === chainId
+  );
+}
+
+/**
+ * predictionActivities.chain stores short slugs ("genlayer", "litvm"), not
+ * display names ("GenLayer Bradbury", "LITVM Liteforge"). Comparing the
+ * stored value against NetworkConfig.name therefore never matches those two
+ * networks, and any breadth counting built on that comparison silently
+ * undercounts them. This map is the slug → chain id bridge.
+ */
+export const PREDICTION_ACTIVITY_CHAIN_IDS: Record<string, number> = {
+  genlayer: 4221,
+  litvm: 4441,
+};
+
+/**
+ * Resolve a stored predictionActivities.chain value to its network config.
+ * Tries the slug map first, then falls back to a case-insensitive display
+ * name match (older rows may carry the full name).
+ */
+export function getNetworkConfigByActivityChain(
+  activityChain: string
+): NetworkConfig | undefined {
+  const slugId =
+    PREDICTION_ACTIVITY_CHAIN_IDS[activityChain.trim().toLowerCase()];
+  if (slugId !== undefined) return getNetworkConfig(slugId);
+  return [...mainnetNetworks, ...testnetNetworks].find(
+    (n) => n.name.toLowerCase() === activityChain.trim().toLowerCase()
   );
 }
 
