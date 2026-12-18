@@ -126,7 +126,8 @@ export default function SolanaNetworkCard() {
       const next = await solana.fetchStreak();
       setSnapshot(next);
       setStreakError(null);
-    } catch {
+    } catch (fetchError) {
+      console.error("Solana streak fetch failed:", fetchError);
       setStreakError(
         "Could not read your Solana streak from devnet. Check your connection and retry."
       );

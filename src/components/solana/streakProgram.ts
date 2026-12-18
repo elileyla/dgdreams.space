@@ -6,7 +6,10 @@ import {
   TransactionInstruction,
 } from "@solana/web3.js";
 
-import { SOLANA_STREAK_PROGRAM_ID } from "@/config/solana";
+import {
+  SOLANA_DEVNET_RPC_ENDPOINTS,
+  SOLANA_STREAK_PROGRAM_ID,
+} from "@/config/solana";
 import type { SolanaStreakSnapshot } from "@/components/solana/SolanaWalletContext";
 
 /**
@@ -55,13 +58,45 @@ const EMPTY_SNAPSHOT: SolanaStreakSnapshot = {
   todayMask: 0,
 };
 
+/**
+ * Runs an RPC read against the wallet-adapter connection first, then each
+ * fallback endpoint, two rounds total. Public devnet endpoints rate-limit
+ * per IP and are intermittently unreachable from some networks; a single
+ * failed request must not surface as a broken card.
+ */
+async function withRpcFailover<T>(
+  primary: Connection,
+  read: (connection: Connection) => Promise<T>
+): Promise<T> {
+  const connections = [
+    primary,
+    ...SOLANA_DEVNET_RPC_ENDPOINTS.slice(1).map(
+      (endpoint) => new Connection(endpoint, "confirmed")
+    ),
+  ];
+  let lastError: unknown;
+  for (let round = 0; round < 2; round++) {
+    for (const connection of connections) {
+      try {
+        return await read(connection);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (round === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    }
+  }
+  throw lastError;
+}
+
 export async function fetchStreakSnapshot(
   connection: Connection,
   user: PublicKey
 ): Promise<SolanaStreakSnapshot> {
-  const account = await connection.getAccountInfo(deriveStreakPda(user), {
-    commitment: "confirmed",
-  });
+  const account = await withRpcFailover(connection, (rpc) =>
+    rpc.getAccountInfo(deriveStreakPda(user), { commitment: "confirmed" })
+  );
   if (!account || account.data.length < STATE_ACCOUNT_BYTES) {
     return EMPTY_SNAPSHOT;
   }
@@ -116,8 +151,10 @@ export async function buildMissionTransaction(
       })
   );
 
-  const { blockhash, lastValidBlockHeight } =
-    await connection.getLatestBlockhash("confirmed");
+  const { blockhash, lastValidBlockHeight } = await withRpcFailover(
+    connection,
+    (rpc) => rpc.getLatestBlockhash("confirmed")
+  );
   const transaction = new Transaction({
     feePayer: user,
     blockhash,

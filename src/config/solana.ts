@@ -18,6 +18,17 @@ export const SOLANA_STREAK_PROGRAM_ID: string =
 export const SOLANA_PROGRAM_DEPLOYED =
   SOLANA_STREAK_PROGRAM_ID !== "11111111111111111111111111111111";
 
+/**
+ * Public devnet RPC endpoints, tried in order. The official endpoint is
+ * rate-limited per IP and intermittently unreachable from some networks,
+ * so reads and blockhash fetches fail over to the next endpoint instead
+ * of surfacing an error on the first failure.
+ */
+export const SOLANA_DEVNET_RPC_ENDPOINTS = [
+  "https://api.devnet.solana.com",
+  "https://devnet.rpcpool.com",
+];
+
 /** Solana Explorer link for a devnet transaction. */
 export function solanaExplorerTxUrl(signature: string): string {
   return `https://explorer.solana.com/tx/${signature}?cluster=devnet`;
