@@ -6,7 +6,7 @@
    There is no 8, 9, 10 or 11px in this system any more.
    ───────────────────────────────────────────────────────────── */
 @theme {
-  --font-sans: var(--font-dm), "Helvetica Neue", system-ui, sans-serif;
+  --font-sans: var(--font-manrope), "Helvetica Neue", system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   /* --font-neon is intentionally NOT a @theme token: next/font already
      defines --font-neon on <html>, and --font-neon: var(--font-neon)

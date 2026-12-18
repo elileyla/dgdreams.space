@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { NETWORK_COUNT } from "@/config/chains";
 
 export const metadata: Metadata = {
-  title: "DGDreams — Make every day onchain",
+  title: "DGDreams — Multi-Chain On-Chain Activity Terminal",
   description:
     `Connect your wallet, execute daily check-ins across ${NETWORK_COUNT} blockchain networks, build streaks, mint soulbound NFTs and keep your streak alive. Supports Ethereum, Base, HyperEVM, BNB Chain, GenLayer and more.`,
   openGraph: {
-    title: "DGDreams — Make every day onchain",
+    title: "DGDreams — Multi-Chain On-Chain Activity Terminal",
     description:
       `Daily on-chain tasks across ${NETWORK_COUNT} networks. Build streaks and earn soulbound NFTs.`,
     url: "https://dgdreams.space",
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "DGDreams — Make every day onchain",
+    title: "DGDreams — Multi-Chain On-Chain Activity Terminal",
     description:
       `Daily on-chain tasks across ${NETWORK_COUNT} networks. Build streaks, earn soulbound NFTs.`,
     images: ["/brand/og-1200x630.png"],
