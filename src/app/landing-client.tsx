@@ -580,6 +580,8 @@ export default function LandingPage() {
             alt="DGDreams"
             width={2352}
             height={1008}
+            sizes="(max-width: 1280px) 100vw, 1240px"
+            loading="lazy"
             style={{ width: "100%", height: "auto" }}
           />
         </div>

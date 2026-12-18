@@ -11,6 +11,7 @@ import SegmentedControl from "@/components/ui/SegmentedControl";
 import { NetworkChip } from "@/components/ritual/NetworkPicker";
 import { useRitual } from "@/hooks/useRitual";
 import { useUtcDay } from "@/hooks/useUtcDay";
+import UtcCountdown from "@/components/ui/UtcCountdown";
 import { readWeekLog, type MissionId } from "@/lib/ritual";
 import { getExplorerUrl } from "@/utils/transactions";
 
@@ -69,7 +70,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
 
   const [selected, setSelected] = useState<MissionId>("gm");
   const [weekLog, setWeekLog] = useState<Record<string, true>>({});
-  const { countdown, day } = useUtcDay();
+  const { day } = useUtcDay();
 
   // The week strip is a local record; refresh it whenever a mission lands.
   useEffect(() => {
@@ -196,10 +197,7 @@ export default function TodayHero({ variant = "full" }: TodayHeroProps) {
                 </span>
               </span>
               <span>
-                Resets in{" "}
-                <span className="font-mono font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>
-                  {countdown}
-                </span>
+                Resets in <UtcCountdown />
               </span>
             </div>
 

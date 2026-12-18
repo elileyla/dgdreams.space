@@ -14,7 +14,7 @@ import {
   solanaExplorerTxUrl,
 } from "@/config/solana";
 import { MISSIONS, type MissionId } from "@/lib/ritual";
-import { useUtcDay } from "@/hooks/useUtcDay";
+import UtcCountdown from "@/components/ui/UtcCountdown";
 import {
   useSolanaWalletState,
   type SolanaStreakSnapshot,
@@ -72,8 +72,6 @@ export default function SolanaNetworkCard() {
   // Bumped whenever the wallet changes so a slow read for the previous
   // wallet can never land under the new one's address.
   const fetchSeqRef = useRef(0);
-
-  const { countdown } = useUtcDay();
 
   const readyWallets = solana.wallets.filter(
     (wallet) =>
@@ -479,13 +477,7 @@ export default function SolanaNetworkCard() {
                   </span>
                 </span>
                 <span>
-                  Resets in{" "}
-                  <span
-                    className="font-mono font-medium tabular-nums"
-                    style={{ color: "var(--text-primary)" }}
-                  >
-                    {countdown}
-                  </span>
+                  Resets in <UtcCountdown />
                 </span>
                 {loadingStreak ? (
                   <Loader2

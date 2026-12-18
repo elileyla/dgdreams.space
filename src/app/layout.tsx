@@ -83,7 +83,7 @@ export const viewport: Viewport = {
  * flips it back. Without this, `/` (which has no theme control of its own)
  * would ignore the saved preference entirely.
  */
-const THEME_BOOT = `(function(){try{var s=localStorage.getItem('dgdreams-theme')||localStorage.getItem('voidchain-theme');var dark=!s||s==='dark'||s==='web3'||['cyber','emerald','frost','matrix'].indexOf(s)>-1;document.documentElement.setAttribute('data-theme',dark?'dark':'light');}catch(e){}})();`;
+const THEME_BOOT = `(function(){try{var s=localStorage.getItem('dgdreams-theme')||localStorage.getItem('voidchain-theme');var dark=!s||s==='dark'||s==='web3'||['cyber','emerald','frost','matrix'].indexOf(s)>-1;document.documentElement.setAttribute('data-theme',dark?'dark':'light');}catch(e){}try{var lite=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!lite&&navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)lite=true;if(!lite&&navigator.deviceMemory&&navigator.deviceMemory<=4)lite=true;if(lite)document.documentElement.classList.add('perf-lite');}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -1109,3 +1109,30 @@ h1, h2, h3 {
 :root[data-theme="web3"] img[src*="litvm"] {
   filter: invert(1);
 }
+
+/* ==========================================================================
+   PERF-LITE — low-power guard
+   Set on <html> before first paint (layout THEME_BOOT) when the device
+   reports prefers-reduced-motion, <=4 hardware threads, or <=4GB RAM.
+   Backdrop blur over the fixed sidebar/header/nav and glow shadows are
+   the most expensive paint on weak GPUs; decorative/infinite animation
+   keeps the compositor busy forever. Capable machines never get this
+   class and see the design exactly as before. !important is required to
+   beat the inline backdropFilter styles in shell components.
+   ========================================================================== */
+html.perf-lite *,
+html.perf-lite *::before,
+html.perf-lite *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.perf-lite {
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-glow: none;
+}

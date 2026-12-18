@@ -39,6 +39,17 @@ const NIKBASE_ABI = [
 ] as const;
 
 /**
+ * Shared probe cache. useRitual is instantiated by several dashboard
+ * components (body, hero, badge, rank); without this each instance fired
+ * its own 3-RPC probe on mount and on every network switch. Initial
+ * probes within the TTL share one result; explicit refreshes (after a
+ * mission or a 6-in-1 run) bypass and refill the cache. The UTC day is
+ * part of the key so yesterday's flags can never leak past midnight.
+ */
+const PROBE_CACHE_TTL_MS = 10_000;
+const probeCache = new Map<string, { at: number; done: Set<MissionId> }>();
+
+/**
  * useRitual — the state behind the "Today" hero.
  *
  * One network, one wallet, three missions. The hook answers three questions:
@@ -91,37 +102,50 @@ export function useRitual() {
   const totalActions = userData ? Number(userData[2]) : 0;
 
   // ── probe: which of today's three are already done ──────────────────
-  const probe = useCallback(async () => {
-    if (!isConnected || !account || !network || !contract) {
-      setDoneIds(new Set());
-      return;
-    }
-    setProbing(true);
-    try {
-      const pub = getPublicClient(wagmiConfig, { chainId: network.id });
-      if (!pub) {
+  const probe = useCallback(
+    async (force = false) => {
+      if (!isConnected || !account || !network || !contract) {
         setDoneIds(new Set());
         return;
       }
-      const results = await Promise.all(
-        MISSIONS.map(async (m) => {
-          const runnable = await canStillRunTask(pub, {
-            account,
-            contract,
-            method: m.method,
-          });
-          return { id: m.id, runnable };
-        })
-      );
-      setDoneIds(
-        new Set(results.filter((r) => !r.runnable).map((r) => r.id))
-      );
-    } catch {
-      /* fail open — the wallet's own simulation is the final guard */
-    } finally {
-      setProbing(false);
-    }
-  }, [isConnected, account, network, contract, wagmiConfig]);
+      const cacheKey = `${utcDayKey()}:${network.id}:${account}`;
+      if (!force) {
+        const cached = probeCache.get(cacheKey);
+        if (cached && Date.now() - cached.at < PROBE_CACHE_TTL_MS) {
+          setDoneIds(new Set(cached.done));
+          return;
+        }
+      }
+      setProbing(true);
+      try {
+        const pub = getPublicClient(wagmiConfig, { chainId: network.id });
+        if (!pub) {
+          setDoneIds(new Set());
+          return;
+        }
+        const results = await Promise.all(
+          MISSIONS.map(async (m) => {
+            const runnable = await canStillRunTask(pub, {
+              account,
+              contract,
+              method: m.method,
+            });
+            return { id: m.id, runnable };
+          })
+        );
+        const done = new Set(
+          results.filter((r) => !r.runnable).map((r) => r.id)
+        );
+        probeCache.set(cacheKey, { at: Date.now(), done });
+        setDoneIds(done);
+      } catch {
+        /* fail open — the wallet's own simulation is the final guard */
+      } finally {
+        setProbing(false);
+      }
+    },
+    [isConnected, account, network, contract, wagmiConfig]
+  );
 
   useEffect(() => {
     void probe();
@@ -188,7 +212,7 @@ export function useRitual() {
         });
         markDayComplete(utcDayKey());
         void refetchUser();
-        void probe();
+        void probe(true);
         return hash;
       } catch (err) {
         setError(parseTxError(err));
@@ -234,7 +258,7 @@ export function useRitual() {
     lastHash,
     dayKey,
     runMission,
-    refresh: probe,
+    refresh: () => probe(true),
   };
 }
 
