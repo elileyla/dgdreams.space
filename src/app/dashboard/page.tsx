@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAccount } from "wagmi";
+import { Orbit, Sunrise } from "lucide-react";
 
 import AppShell from "@/components/shell/AppShell";
 import TodayHero from "@/components/ritual/TodayHero";
@@ -14,20 +15,19 @@ import { BentoGrid } from "@/components/ui/Bento";
 import { useRitual } from "@/hooks/useRitual";
 
 /**
- * Today.
+ * Today, in two tabs.
  *
- * One hero, then the run that does all six in one press, then a small
- * grid of consequences. The old page had a status header, four stat
- * cards, a chain grid, a rotating cube, a 2048 card and a terminal
- * status bar — fourteen competing things for a job that takes sixty
- * seconds.
- *
- * The 6-in-1 runner lives here now: /app is gone, so the dashboard is
- * the one place for the daily loop — hero, networks right below the
- * hero's points line, runner, badge, rank. The runner's skip list comes
- * from the same probe as the hero
+ * "Today" is the EVM daily loop exactly as it was: hero, networks right
+ * below the hero's points line, the 6-in-1 runner, badge, rank. The
+ * runner's skip list comes from the same probe as the hero
  * (chain-qualified "<chainId>:<taskId>" ids), and finishing a run
  * re-probes so the hero's counts move with it.
+ *
+ * "Non-EVM" is where ecosystems that don't speak EVM live — Solana on
+ * devnet today, TON next. Each keeps its own wallet connection and its
+ * own streak account, so they get their own room instead of crowding
+ * the EVM loop. The active tab syncs to ?tab=nonevm so it is linkable
+ * and survives a refresh; the default (no param) is Today.
  */
 export default function DashboardPage() {
   // NB: ActiveNetworkProvider lives *inside* AppShell. The hook below must
@@ -41,9 +41,61 @@ export default function DashboardPage() {
   );
 }
 
+type DashboardTab = "today" | "nonevm";
+
+const TABS: {
+  id: DashboardTab;
+  label: string;
+  icon: typeof Sunrise;
+  hint?: string;
+}[] = [
+  { id: "today", label: "Today", icon: Sunrise },
+  { id: "nonevm", label: "Non-EVM", icon: Orbit, hint: "devnet" },
+];
+
+function tabFromUrl(): DashboardTab {
+  if (typeof window === "undefined") return "today";
+  return new URLSearchParams(window.location.search).get("tab") === "nonevm"
+    ? "nonevm"
+    : "today";
+}
+
 function DashboardBody() {
   const { isConnected } = useAccount();
   const { network, account, doneIds, refresh } = useRitual();
+  const [tab, setTab] = useState<DashboardTab>("today");
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Read the tab from the URL on mount and on back/forward. Deliberately
+  // not useSearchParams: this route is prerendered, and that hook would
+  // force a Suspense boundary (or fail the build) for one query param.
+  useEffect(() => {
+    setTab(tabFromUrl());
+    const onPopState = () => setTab(tabFromUrl());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const selectTab = useCallback((next: DashboardTab) => {
+    setTab(next);
+    const url = new URL(window.location.href);
+    if (next === "nonevm") {
+      url.searchParams.set("tab", "nonevm");
+    } else {
+      url.searchParams.delete("tab");
+    }
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  const onTabKeyDown = (event: React.KeyboardEvent, index: number) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const nextIndex =
+      (index + (event.key === "ArrowRight" ? 1 : -1) + TABS.length) %
+      TABS.length;
+    selectTab(TABS[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
+  };
 
   const doneTaskIds = useMemo(() => {
     if (!network) return undefined;
@@ -52,14 +104,87 @@ function DashboardBody() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {/* Segmented switcher: full-width on a phone so both tabs stay
+          thumb-sized, auto-width from sm up. The active tab is the lime
+          pill — same language as the primary buttons. */}
+      <div
+        role="tablist"
+        aria-label="Dashboard sections"
+        className="flex w-full sm:w-auto sm:inline-flex items-center gap-1 p-1 rounded-full border"
+        style={{
+          background: "var(--bg-card)",
+          borderColor: "var(--border-default)",
+        }}
+      >
+        {TABS.map(({ id, label, icon: Icon, hint }, index) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`dashboard-tab-${id}`}
+              aria-selected={active}
+              aria-controls={`dashboard-panel-${id}`}
+              onClick={() => selectTab(id)}
+              onKeyDown={(event) => onTabKeyDown(event, index)}
+              className="flex flex-1 sm:flex-none items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-[14px] font-semibold whitespace-nowrap transition-colors"
+              style={
+                active
+                  ? {
+                      background: "var(--accent)",
+                      color: "var(--accent-contrast)",
+                      boxShadow: "var(--shadow-glow)",
+                    }
+                  : { background: "transparent", color: "var(--text-tertiary)" }
+              }
+            >
+              <Icon className="w-4 h-4 shrink-0" strokeWidth={2} />
+              {label}
+              {hint ? (
+                <span
+                  className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full"
+                  style={
+                    active
+                      ? {
+                          background:
+                            "color-mix(in srgb, var(--accent-contrast) 14%, transparent)",
+                          color: "var(--accent-contrast)",
+                        }
+                      : {
+                          background: "var(--mint-soft)",
+                          border:
+                            "1px solid color-mix(in srgb, var(--mint) 40%, transparent)",
+                          color: "var(--mint)",
+                        }
+                  }
+                >
+                  {hint}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Both panels stay mounted and toggle with `hidden`, so switching
+          tabs never drops the Solana wallet connection or the EVM probe
+          state — the bridge lives in providers and the card keeps its
+          snapshot. */}
+      <div
+        role="tabpanel"
+        id="dashboard-panel-today"
+        aria-labelledby="dashboard-tab-today"
+        hidden={tab !== "today"}
+        className="space-y-4 sm:space-y-6"
+      >
         <TodayHero />
 
         {/* the network strip sits right below the hero's points line */}
         <NetworkStatusCard />
-
-        {/* Solana (devnet, wallet-only slice) sits below the EVM networks,
-            above the runner — order: hero, networks, Solana, run, badge/rank */}
-        <SolanaNetworkCard />
 
         <FiveInOne
           network={network}
@@ -74,5 +199,51 @@ function DashboardBody() {
           <RankCard />
         </BentoGrid>
       </div>
+
+      <div
+        role="tabpanel"
+        id="dashboard-panel-nonevm"
+        aria-labelledby="dashboard-tab-nonevm"
+        hidden={tab !== "nonevm"}
+        className="space-y-4 sm:space-y-6"
+      >
+        <SolanaNetworkCard />
+
+        {/* Honest placeholder for the next ecosystem — no fake network,
+            no count. TON lands here when its phase ships. */}
+        <section
+          className="rounded-[20px] border border-dashed px-5 py-5"
+          style={{ borderColor: "var(--border-strong)" }}
+          aria-label="TON, coming next"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <p
+              className="text-[14px] font-semibold"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              TON
+              <span
+                className="ml-2 text-[11px] font-semibold uppercase tracking-wide px-2 py-1 rounded-full align-middle"
+                style={{
+                  background: "var(--cyan-soft)",
+                  border:
+                    "1px solid color-mix(in srgb, var(--cyan) 40%, transparent)",
+                  color: "var(--cyan)",
+                }}
+              >
+                Next
+              </span>
+            </p>
+          </div>
+          <p
+            className="text-[13px] mt-2 leading-relaxed"
+            style={{ color: "var(--text-faint)" }}
+          >
+            The next ecosystem lands here — same Check-in, GM and GN ritual,
+            its own wallet and streak. Solana is first; TON follows.
+          </p>
+        </section>
+      </div>
+    </div>
   );
 }

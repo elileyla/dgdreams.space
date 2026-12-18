@@ -26,8 +26,8 @@ function truncateAddress(address: string): string {
 /**
  * Solana on devnet: wallet connection + the three daily missions.
  *
- * The card sits directly below the EVM Networks card so the dashboard order
- * (hero → networks → Solana → Run all six → badge/rank) is undisturbed.
+ * The card lives in the dashboard's Non-EVM tab, beside the EVM "Today"
+ * loop rather than inside it.
  * Missions mirror the EVM ritual — Check-in 15, GM 25, GN 25, once per UTC
  * day — but live in the Solana streak program's per-wallet PDA, so the
  * done states and points shown here come from that account, never from
