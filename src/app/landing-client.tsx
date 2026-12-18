@@ -6,6 +6,7 @@ import SiteHeader from "@/components/site/SiteHeader";
 import {
   ALL_NETWORKS,
   CHEAPEST_CHAIN_IDS,
+  NETWORK_COUNT,
   TOTAL_NETWORK_COUNT,
 } from "@/config/chains";
 import StreakPreview from "@/components/landing/StreakPreview";
@@ -44,7 +45,7 @@ const features = [
     icon: Globe,
     title: `${TOTAL_NETWORK_COUNT} networks, one place`,
     desc: "Run the same daily rituals on Ethereum, Base, Arbitrum, BNB Chain, GenLayer, Solana, Sui and more without switching apps.",
-    detail: "21 EVM (15 mainnet + 6 testnet) + Solana + Sui — one ritual, no switching apps.",
+    detail: `${NETWORK_COUNT} EVM (${ALL_NETWORKS.filter((n) => !n.isTestnet).length} mainnet + ${ALL_NETWORKS.filter((n) => n.isTestnet).length} testnet) + Solana + Sui — one ritual, no switching apps.`,
     href: "#networks",
     link: "View networks",
   },
@@ -93,7 +94,7 @@ const steps = [
 ];
 
 // The network grid renders from the one source of truth in
-// src/config/chains.ts — 15 mainnet + 6 testnet. "Cheapest" is per README:
+// src/config/chains.ts — 16 mainnet + 6 testnet. "Cheapest" is per README:
 // Arbitrum and OP are the cheapest networks here, a full 6-in-1 run costs
 // well under a cent. Display names shorten the two long testnet names so
 // the grid never wraps mid-phrase.

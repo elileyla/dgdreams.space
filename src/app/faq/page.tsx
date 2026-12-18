@@ -19,7 +19,7 @@ const faqs = [
     items: [
       { q: "What is DGDreams?", a: `DGDreams is a cross-chain on-chain operations dashboard that gamifies daily Web3 activity. It tracks your streaks and points across ${TOTAL_NETWORK_COUNT} networks (${NETWORK_COUNT} EVM chains including GenLayer, plus Solana and Sui) through a unified mission-control interface.` },
       { q: "How do I connect my wallet?", a: "Click the 'Connect Wallet' button in the top bar. DGDreams supports any wallet through RainbowKit — MetaMask, WalletConnect, Rainbow, Ledger, and more." },
-      { q: "Which networks are supported?", a: "We support 15 mainnets (Base, HyperEVM, Unichain, Tempo, Robinhood Chain, Ethereum, Ink, Arc, Soneium, XRP EVM, Elysium, BNB Chain, opBNB, Arbitrum One, OP Mainnet) and 6 testnets (GIWA Sepolia, LITVM Liteforge, SimpleChain, GenLayer Bradbury, Maroo Testnet, DogeOS Chikyū Testnet)." },
+      { q: "Which networks are supported?", a: "We support 16 mainnets (Base, HyperEVM, Unichain, Tempo, Robinhood Chain, Ethereum, Ink, Arc, Soneium, XRP EVM, Elysium, BNB Chain, opBNB, Arbitrum One, OP Mainnet, X Layer) and 6 testnets (GIWA Sepolia, LITVM Liteforge, SimpleChain, GenLayer Bradbury, Maroo Testnet, DogeOS Chikyū Testnet)." },
     ],
   },
   {

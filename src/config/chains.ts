@@ -69,6 +69,26 @@ export const xrpEvmChain = /*#__PURE__*/ defineChain({
   },
 });
 
+export const xlayerMainnetChain = /*#__PURE__*/ defineChain({
+  id: 196,
+  name: "X Layer",
+  // OKX's EVM L2: chain id 196 (0xC4) and OKB with 18 decimals, verified live
+  // with eth_chainId on both public RPCs. rpc.xlayer.tech is the endpoint in
+  // the official docs, xlayerrpc.okx.com is the documented fallback.
+  nativeCurrency: { decimals: 18, name: "OKB", symbol: "OKB" },
+  rpcUrls: {
+    default: {
+      http: ["https://rpc.xlayer.tech", "https://xlayerrpc.okx.com"],
+    },
+    public: {
+      http: ["https://rpc.xlayer.tech", "https://xlayerrpc.okx.com"],
+    },
+  },
+  blockExplorers: {
+    default: { name: "OKLink", url: "https://www.oklink.com/xlayer" },
+  },
+});
+
 export const giwaSepoliaChain = /*#__PURE__*/ defineChain({
   id: 91342,
   name: "GIWA Sepolia",
@@ -452,6 +472,10 @@ export const NIKBASE_CONTRACTS: Record<number, `0x${string}`> = {
   // Elysium — verified on elysium.kinetiq.xyz/explorer
   99901: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
   1440000: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
+  // X Layer (196) is deliberately absent: eth_getCode on both official RPCs
+  // returned 0x for every address this project has deployed NikBase to, so
+  // the runner honestly reports "No NikBase contract on X Layer" rather than
+  // sending transactions to an empty address. Add here once it is deployed.
 };
 
 function makeNetworkConfig(
@@ -562,6 +586,11 @@ export const mainnetNetworks: NetworkConfig[] = [
     color: "#2B8FB6",
     logo: "/logos/elysium.svg",
   }),
+  makeNetworkConfig(xlayerMainnetChain, {
+    shortName: "XL",
+    color: "#3B82F6",
+    logo: "/logos/xlayer.svg",
+  }),
 ];
 
 export const testnetNetworks: NetworkConfig[] = [
@@ -649,7 +678,7 @@ export function getNetworkConfigByActivityChain(
  * The one list every surface renders from — landing grid, dashboard
  * network card, network picker sheet.
  *
- * 15 mainnet + 6 testnet = 21. Never hard-code a network count in UI copy;
+ * 16 mainnet + 6 testnet = 22. Never hard-code a network count in UI copy;
  * use NETWORK_COUNT (or ALL_NETWORKS.length) so the landing and dashboard
  * can never disagree again.
  */
@@ -677,6 +706,7 @@ export const allChains = [
   soneiumChain,
   xrpEvmChain,
   elysiumMainnetChain,
+  xlayerMainnetChain,
   giwaSepoliaChain,
   liteforgeChain,
   simpleChain,
@@ -691,7 +721,7 @@ export const dashboardNetworks = [
 ];
 
 /**
- * NOTE — dashboardNetworks (15 mainnet + GenLayer only = 16) is a
+ * NOTE — dashboardNetworks (16 mainnet + GenLayer only = 17) is a
  * deliberate subset for the wallet/chain config surface that historically
  * only offered those chains. It is NOT a display count: every count,
  * grid and filter in the UI must derive from NETWORK_COUNT /
@@ -701,7 +731,7 @@ export const dashboardNetworks = [
 /**
  * Suggestion 1 — one source of truth for the network count.
  *
- * allChains is 15 mainnet + 6 testnet = 21 networks. Landing copy, stats,
+ * allChains is 16 mainnet + 6 testnet = 22 networks. Landing copy, stats,
  * metadata and README used to disagree (21 / 23 / 24 / 25). Every display
  * string must derive from NETWORK_COUNT instead of hard-coding a number.
  */
@@ -710,5 +740,5 @@ export const SUPPORTED_NETWORK_COUNT = NETWORK_COUNT;
 
 /** Non-EVM ecosystems live in the dashboard Non-EVM tab: Solana + Sui. */
 export const NON_EVM_NETWORK_COUNT = 2;
-/** Every network a user can run missions on: 21 EVM + Solana + Sui. */
+/** Every network a user can run missions on: 22 EVM + Solana + Sui. */
 export const TOTAL_NETWORK_COUNT = NETWORK_COUNT + NON_EVM_NETWORK_COUNT;

@@ -2,7 +2,7 @@
   <img src="https://dgdreams.space/logo.png" alt="DGDreams" width="120" />
   <h1 align="center">DGDreams — Web3 Space Terminal</h1>
   <p align="center">
-    Multi-chain daily task dashboard with <strong>23 networks</strong> (21 EVM + Solana + Sui) • <img src="https://dgdreams.space/genlayer-spinner.svg" alt="" width="18" align="center" /> GenLayer AI contracts • NFT soulbound streaks
+    Multi-chain daily task dashboard with <strong>24 networks</strong> (22 EVM + Solana + Sui) • <img src="https://dgdreams.space/genlayer-spinner.svg" alt="" width="18" align="center" /> GenLayer AI contracts • NFT soulbound streaks
   </p>
   <p align="center">
     <a href="https://dgdreams.space" target="_blank"><strong>🌐 Live Site</strong></a>
@@ -27,7 +27,7 @@
 
 ## Overview
 
-**DGDreams** is a unified dashboard where users connect their wallet once and execute daily on-chain tasks across **21 blockchain networks** (15 mainnet + 6 testnet) — Ethereum, Base, Arbitrum One, OP Mainnet, Soneium, HyperEVM, Unichain, Tempo, Robinhood, Ink, Arc, XRP EVM, Elysium, BNB Chain and opBNB on mainnet, plus testnets including **GenLayer Bradbury**, **Maroo Testnet**, **DogeOS Chikyū Testnet**, LitVM, GIWA Sepolia, and SimpleChain.
+**DGDreams** is a unified dashboard where users connect their wallet once and execute daily on-chain tasks across **22 blockchain networks** (16 mainnet + 6 testnet) — Ethereum, Base, Arbitrum One, OP Mainnet, Soneium, HyperEVM, Unichain, Tempo, Robinhood, Ink, Arc, XRP EVM, Elysium, BNB Chain, opBNB and X Layer on mainnet, plus testnets including **GenLayer Bradbury**, **Maroo Testnet**, **DogeOS Chikyū Testnet**, LitVM, GIWA Sepolia, and SimpleChain.
 
 | Feature | Description |
 |---|---|
@@ -104,7 +104,7 @@ NFTs are soulbound (non-transferable) and track your longest streak.
 
 ### 🖼️ Gallery — The Grand Tour
 
-The [Gallery](https://dgdreams.space/gallery) collects one free soulbound badge per network — **21 network badge cards** (15 mainnet + 6 testnet) to mint and complete the tour.
+The [Gallery](https://dgdreams.space/gallery) collects one free soulbound badge per network — **22 network badge cards** (16 mainnet + 6 testnet) to mint and complete the tour.
 
 ### 🛡️ Sybil Risk Score
 
