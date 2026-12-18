@@ -8,13 +8,12 @@ import type { NetworkConfig } from "@/config/chains";
  */
 
 /**
- * The on-chain streak program (devnet). Placeholder until the program is
- * deployed — parent replaces this with the real program ID after deploy.
- * The all-ones value is the System Program address, so the card must treat
- * it as "not deployed yet" and never send mission instructions to it.
+ * The on-chain streak program, deployed on devnet 2026-12-18
+ * (programs/dgdreams-streak, native Rust). The same program keypair is
+ * kept for the future mainnet deploy, so this ID carries over.
  */
-export const SOLANA_STREAK_PROGRAM_ID =
-  "11111111111111111111111111111111";
+export const SOLANA_STREAK_PROGRAM_ID: string =
+  "3ciGncaLxgT6ZUNSn8jgoKKfnC16fqy9oeeoV2P5zywi";
 
 export const SOLANA_PROGRAM_DEPLOYED =
   SOLANA_STREAK_PROGRAM_ID !== "11111111111111111111111111111111";
