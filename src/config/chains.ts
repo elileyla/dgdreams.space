@@ -445,6 +445,7 @@ export const GAME2048_CONTRACTS: Record<number, `0x${string}`> = {
   // Elysium — verified on elysium.kinetiq.xyz/explorer
   99901: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
   1440000: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
+  196: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
 };
 
 export const NIKBASE_CONTRACTS: Record<number, `0x${string}`> = {
@@ -472,10 +473,9 @@ export const NIKBASE_CONTRACTS: Record<number, `0x${string}`> = {
   // Elysium — verified on elysium.kinetiq.xyz/explorer
   99901: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
   1440000: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
-  // X Layer (196) is deliberately absent: eth_getCode on both official RPCs
-  // returned 0x for every address this project has deployed NikBase to, so
-  // the runner honestly reports "No NikBase contract on X Layer" rather than
-  // sending transactions to an empty address. Add here once it is deployed.
+  // X Layer (196) — deployed 2026-12-19 and verified on Sourcify;
+  // see scripts/verify-xlayer.mjs.
+  196: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
 };
 
 function makeNetworkConfig(
