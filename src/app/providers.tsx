@@ -8,16 +8,7 @@ import { RainbowKitProvider, darkTheme, lightTheme } from "@rainbow-me/rainbowki
 import { connectorsForWallets } from "@rainbow-me/rainbowkit";
 import { metaMaskWallet, walletConnectWallet, rainbowWallet, ledgerWallet } from "@rainbow-me/rainbowkit/wallets";
 import { allChains } from "@/config/chains";
-import { SolanaWalletStateProvider } from "@/components/solana/SolanaWalletContext";
 import { useIsLightTheme } from "@/hooks/useIsLightTheme";
-
-/**
- * The Solana wallet-adapter bridge is NOT mounted here. It is lazy-loaded
- * by the dashboard page itself, only when the Non-EVM tab is first opened,
- * so an EVM-only visit never downloads or parses web3.js/wallet-adapter.
- * The statically-imported SolanaWalletStateProvider below is a
- * dependency-free shell the bridge syncs into once it mounts.
- */
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -129,9 +120,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <WagmiProvider config={_wagmiConfig}>
       <QueryClientProvider client={queryClient}>
         <LazyMotion features={loadMotionFeatures} strict>
-          <SolanaWalletStateProvider>
-            <DynamicRainbowKitProvider>{children}</DynamicRainbowKitProvider>
-          </SolanaWalletStateProvider>
+          <DynamicRainbowKitProvider>{children}</DynamicRainbowKitProvider>
         </LazyMotion>
       </QueryClientProvider>
     </WagmiProvider>

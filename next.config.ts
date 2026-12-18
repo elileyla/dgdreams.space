@@ -46,9 +46,6 @@ const nextConfig: NextConfig = {
       "viem",
       "wagmi",
       "@rainbow-me/rainbowkit",
-      "@solana/web3.js",
-      "@solana/wallet-adapter-react",
-      "@solana/wallet-adapter-base",
     ],
   },
   async rewrites() {

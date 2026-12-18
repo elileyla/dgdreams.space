@@ -372,13 +372,6 @@ export const elysiumMainnetChain = /*#__PURE__*/ defineChain({
 
 export interface NetworkConfig {
   id: number;
-  /**
-   * Which wallet/contract ecosystem this network belongs to. Absent means
-   * EVM — every entry in ALL_NETWORKS / allChains is EVM. Non-EVM entries
-   * (Solana, TON) live outside those lists until their missions are live,
-   * so they never reach wagmi or the public network count.
-   */
-  ecosystem?: "evm" | "solana" | "ton";
   name: string;
   shortName: string;
   nativeCurrency: { decimals: number; name: string; symbol: string };

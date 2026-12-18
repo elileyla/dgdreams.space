@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useAccount } from "wagmi";
 import { Orbit, Sunrise } from "lucide-react";
 
@@ -15,37 +15,6 @@ import { BentoGrid } from "@/components/ui/Bento";
 import { useRitual } from "@/hooks/useRitual";
 
 /**
- * The Solana stack (card + wallet-adapter bridge, which pulls in
- * @solana/web3.js) is lazy-loaded and only mounted after the Non-EVM tab
- * is first opened — an EVM-only visit never downloads, parses, or runs
- * it. Once opened it stays mounted (hidden panels below), so the wallet
- * connection and card state survive tab switches.
- */
-const SolanaNetworkCard = dynamic(
-  () => import("@/components/ritual/SolanaNetworkCard"),
-  {
-    ssr: false,
-    loading: () => (
-      <section
-        className="rounded-[20px] border px-5 py-8 text-[13px]"
-        style={{
-          background: "var(--bg-card)",
-          borderColor: "var(--border-default)",
-          color: "var(--text-faint)",
-        }}
-        aria-label="Solana, loading"
-      >
-        Loading Solana…
-      </section>
-    ),
-  }
-);
-const SolanaWalletBridge = dynamic(
-  () => import("@/components/solana/SolanaWalletBridge"),
-  { ssr: false }
-);
-
-/**
  * Today, in two tabs.
  *
  * "Today" is the EVM daily loop exactly as it was: hero, networks right
@@ -54,11 +23,12 @@ const SolanaWalletBridge = dynamic(
  * (chain-qualified "<chainId>:<taskId>" ids), and finishing a run
  * re-probes so the hero's counts move with it.
  *
- * "Non-EVM" is where ecosystems that don't speak EVM live — Solana on
- * devnet today, TON next. Each keeps its own wallet connection and its
- * own streak account, so they get their own room instead of crowding
- * the EVM loop. The active tab syncs to ?tab=nonevm so it is linkable
- * and survives a refresh; the default (no param) is Today.
+ * "Non-EVM" is where ecosystems that don't speak EVM will live — Solana
+ * mainnet first, TON next. For now it holds static placeholder cards
+ * only: no wallet stack, no RPC, nothing heavy. The tab stays so the
+ * mainnet launch has its room ready. The active tab syncs to
+ * ?tab=nonevm so it is linkable and survives a refresh; the default
+ * (no param) is Today.
  */
 export default function DashboardPage() {
   // NB: ActiveNetworkProvider lives *inside* AppShell. The hook below must
@@ -81,7 +51,7 @@ const TABS: {
   hint?: string;
 }[] = [
   { id: "today", label: "Today", icon: Sunrise },
-  { id: "nonevm", label: "Non-EVM", icon: Orbit, hint: "devnet" },
+  { id: "nonevm", label: "Non-EVM", icon: Orbit, hint: "soon" },
 ];
 
 function tabFromUrl(): DashboardTab {
@@ -95,20 +65,13 @@ function DashboardBody() {
   const { isConnected } = useAccount();
   const { network, account, doneIds, refresh } = useRitual();
   const [tab, setTab] = useState<DashboardTab>("today");
-  // Latches true the first time Non-EVM is opened (click, keyboard, deep
-  // link, or back/forward); gates mounting the Solana stack at all.
-  const [nonevmOpened, setNonevmOpened] = useState(false);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Read the tab from the URL on mount and on back/forward. Deliberately
   // not useSearchParams: this route is prerendered, and that hook would
   // force a Suspense boundary (or fail the build) for one query param.
   useEffect(() => {
-    const apply = () => {
-      const next = tabFromUrl();
-      setTab(next);
-      if (next === "nonevm") setNonevmOpened(true);
-    };
+    const apply = () => setTab(tabFromUrl());
     apply();
     window.addEventListener("popstate", apply);
     return () => window.removeEventListener("popstate", apply);
@@ -116,7 +79,6 @@ function DashboardBody() {
 
   const selectTab = useCallback((next: DashboardTab) => {
     setTab(next);
-    if (next === "nonevm") setNonevmOpened(true);
     const url = new URL(window.location.href);
     if (next === "nonevm") {
       url.searchParams.set("tab", "nonevm");
@@ -209,10 +171,9 @@ function DashboardBody() {
         })}
       </div>
 
-      {/* The Today panel stays mounted and toggles with `hidden`, so tab
-          switches never drop EVM probe state. The Non-EVM panel mounts
-          its Solana stack only on first open, then likewise stays
-          mounted so the wallet connection and card snapshot survive. */}
+      {/* Both panels stay mounted and toggle with `hidden`, so tab
+          switches never drop EVM probe state. The Non-EVM panel is
+          static placeholders, so keeping it mounted costs nothing. */}
       <div
         role="tabpanel"
         id="dashboard-panel-today"
@@ -246,12 +207,47 @@ function DashboardBody() {
         hidden={tab !== "nonevm"}
         className="space-y-4 sm:space-y-6"
       >
-        {nonevmOpened ? (
-          <>
-            <SolanaWalletBridge />
-            <SolanaNetworkCard />
-          </>
-        ) : null}
+        {/* Static placeholder until the Solana mainnet launch — no
+            wallet code, no RPC, no connect button. */}
+        <section
+          className="rounded-[20px] border border-dashed px-5 py-5"
+          style={{ borderColor: "var(--border-strong)" }}
+          aria-label="Solana, mainnet soon"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <Image
+              src="/logos/solana.svg"
+              alt=""
+              width={28}
+              height={28}
+              className="shrink-0"
+            />
+            <p
+              className="text-[14px] font-semibold"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Solana · SOL
+              <span
+                className="ml-2 text-[11px] font-semibold uppercase tracking-wide px-2 py-1 rounded-full align-middle"
+                style={{
+                  background: "var(--mint-soft)",
+                  border:
+                    "1px solid color-mix(in srgb, var(--mint) 40%, transparent)",
+                  color: "var(--mint)",
+                }}
+              >
+                Mainnet soon
+              </span>
+            </p>
+          </div>
+          <p
+            className="text-[13px] mt-2 leading-relaxed"
+            style={{ color: "var(--text-faint)" }}
+          >
+            Check-in 15, GM 25, GN 25 — the same daily ritual, coming to
+            Solana mainnet. The day resets at 00:00 UTC.
+          </p>
+        </section>
 
         {/* Honest placeholder for the next ecosystem — no fake network,
             no count. TON lands here when its phase ships. */}
@@ -284,7 +280,7 @@ function DashboardBody() {
             style={{ color: "var(--text-faint)" }}
           >
             The next ecosystem lands here — same Check-in, GM and GN ritual,
-            its own wallet and streak. Solana is first; TON follows.
+            its own wallet and streak. Solana mainnet is first; TON follows.
           </p>
         </section>
       </div>
