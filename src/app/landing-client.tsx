@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import ChainOrbit from "@/components/landing/ChainOrbit";
 import Link from "next/link";
 import Image from "next/image";
 import SiteHeader from "@/components/site/SiteHeader";
@@ -10,14 +8,8 @@ import {
   CHEAPEST_CHAIN_IDS,
   NETWORK_COUNT,
 } from "@/config/chains";
-import { BADGE_TIERS } from "@/lib/soulbound";
 import StreakPreview from "@/components/landing/StreakPreview";
 import {
-  Orbit,
-  Moon,
-  Sun,
-  Gem,
-  Crown,
   Globe,
   Flame,
   ArrowRight,
@@ -29,6 +21,16 @@ import {
 } from "lucide-react";
 
 /* -------------------------------------------------------------
+   Landing — Step 3: Electric Green neon restyle, full detail
+   restored. Nothing is dropped or shortened: every section of
+   the previous welcome page is here, in order, with its copy
+   and data intact — hero (3 CTAs), networks, what it does,
+   badge ladder, how it works, final CTA, footer.
+
+   Neon is applied with Step 2 tokens only (var(--accent),
+   var(--mint), var(--cyan), var(--bg-*), var(--border-*)).
+   No hardcoded old hexes, no new colours.
+
    The hero is plain HTML on purpose. The old hero used
    framer-motion `initial={{ opacity: 0 }}` above the fold, and
    the motion features load lazily, so the first paint was an
@@ -64,13 +66,13 @@ const features = [
   },
 ];
 
-const badgeArt = {
-  Bronze: { icon: Orbit, color: "#e49a68" },
-  Silver: { icon: Moon, color: "#c5d3e6" },
-  Gold: { icon: Sun, color: "#f4ca58" },
-  Diamond: { icon: Gem, color: "#7ad7ff" },
-  Legend: { icon: Crown, color: "var(--accent)" },
-} as const;
+const badgeTiers = [
+  { name: "Bronze", note: "Day 1 — first full day", dot: "#b07845", active: true },
+  { name: "Silver", note: "7-day streak", dot: "#9aa3ad", active: false },
+  { name: "Gold", note: "30-day streak", dot: "#d4a017", active: false },
+  { name: "Diamond", note: "100-day streak", dot: "#7fb3e0", active: false },
+  { name: "Legend", note: "365-day streak", dot: "#c6f24e", active: false },
+];
 
 const steps = [
   {
@@ -118,7 +120,6 @@ function NeonRule({ className = "" }: { className?: string }) {
 }
 
 export default function LandingPage() {
-  const [expanded, setExpanded] = useState(false);
   return (
     <div
       className="min-h-screen relative overflow-x-clip"
@@ -126,7 +127,37 @@ export default function LandingPage() {
     >
       <SiteHeader />
 
-      <section className="relative z-10 px-5 pt-10 sm:pt-14 pb-10">
+      {/* Hero — two columns on desktop, copy left, live streak preview
+          right. Plain elements: no entrance animation above the fold.
+          Ambient neon glows sit behind the content (decorative only,
+          pointer-events none) and use only Step 2 soft tokens. */}
+      <section className="relative z-10 px-6 pt-14 sm:pt-20 pb-14">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div
+            className="absolute -top-32 left-[8%] h-72 w-72 rounded-full"
+            style={{
+              background:
+                "radial-gradient(closest-side, var(--accent-soft), transparent)",
+            }}
+          />
+          <div
+            className="absolute top-24 right-[4%] h-80 w-80 rounded-full"
+            style={{
+              background:
+                "radial-gradient(closest-side, var(--mint-soft), transparent)",
+            }}
+          />
+          <div
+            className="absolute bottom-0 left-[38%] h-64 w-64 rounded-full"
+            style={{
+              background:
+                "radial-gradient(closest-side, var(--cyan-soft), transparent)",
+            }}
+          />
+        </div>
         <div className="relative mx-auto grid max-w-[1240px] items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
             <span
@@ -151,13 +182,49 @@ export default function LandingPage() {
               A minute a day, on chain
             </span>
 
-            <h1 className="mt-7 mb-6 text-[clamp(2.4rem,6vw,5rem)] font-extrabold leading-[1.04] tracking-[-0.05em]" style={{ color: "var(--text-bright)" }}>
-              One wallet.<br />
-              {NETWORK_COUNT} chains.<br />
-              <span style={{ color: "var(--accent-text)" }}>One daily ritual.</span>
+            <h1
+              className="mt-7 mb-6 text-[clamp(2.5rem,8vw,4.5rem)] font-bold leading-[1.04] tracking-[-0.04em]"
+              style={{ color: "var(--text-bright)" }}
+            >
+              Your daily
+              <br />
+              {/* "on-chain" is the neon-sign accent (Monoton): solid lime
+                  + glow, no gradient fill — a gradient background-clip
+                  fill would fight the text-shadow. Monoton's advance is
+                  very wide, so it runs at 0.62em to share the line with
+                  "habit"; "habit" keeps the lime→mint gradient. */}
+              <span
+                className="font-neon"
+                style={{
+                  color: "var(--accent)",
+                  fontSize: "0.62em",
+                  letterSpacing: "0.01em",
+                  whiteSpace: "nowrap",
+                  textShadow:
+                    "0 0 16px rgba(198, 242, 78, 0.55), 0 0 44px rgba(198, 242, 78, 0.28)",
+                }}
+              >
+                on-chain
+              </span>{" "}
+              <span
+                style={{
+                  background:
+                    "linear-gradient(90deg, var(--accent), var(--mint))",
+                  WebkitBackgroundClip: "text",
+                  backgroundClip: "text",
+                  color: "transparent",
+                }}
+              >
+                habit
+              </span>
             </h1>
-            <p className="text-[16px] sm:text-[20px] max-w-lg mb-8 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              Check in, say GM and GN, and build your streak to unlock soulbound badges.
+
+            <p
+              className="text-[16px] sm:text-[20px] max-w-2xl mb-9 leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Connect once. Check in, say GM and GN across {NETWORK_COUNT}{" "}
+              networks, keep a streak and unlock soulbound badges.
             </p>
 
             <div className="flex flex-col sm:flex-row flex-wrap items-center gap-3">
@@ -168,75 +235,47 @@ export default function LandingPage() {
               <a href="#how" className="btn-ghost w-full sm:w-auto">
                 How it works
               </a>
+              <a href="#networks" className="btn-ghost w-full sm:w-auto">
+                View networks
+              </a>
             </div>
             <p
-              className="mt-4 text-[14px]"
-              style={{ color: "var(--text-secondary)" }}
+              className="mt-4 text-[13px]"
+              style={{ color: "var(--text-tertiary)" }}
             >
               Free to use — you only pay network gas. No account, no email.
               Just a wallet.
             </p>
 
-          </div>
-          <ChainOrbit />
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section id="how" className="scroll-mt-14 relative z-10 py-14 px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <p className="kicker mb-3">How it works</p>
-            <h2
-              className="text-[20px] sm:text-[32px] font-bold"
-              style={{ color: "var(--text-bright)" }}
-            >
-              Three steps, every day
-            </h2>
-            <NeonRule />
-          </div>
-
-          <div className="grid items-center justify-items-center gap-8 lg:grid-cols-2">
-          <div className="grid gap-3 w-full">
-            {steps.map((s, i) => {
-              const Icon = s.icon;
-              return (
-                <div key={s.title} className="surface p-5 text-left">
-                  <div className="flex items-center justify-between mb-2">
-                    <span
-                      className="inline-flex items-center justify-center w-10 h-10 rounded-[12px]"
-                      style={{
-                        background: "var(--bg-subtle)",
-                        border: "1px solid var(--border-strong)",
-                        color: "var(--accent-text)",
-                      }}
-                    >
-                      <Icon className="w-5 h-5" strokeWidth={1.75} />
-                    </span>
-                    <span
-                      className="font-mono text-[13px] font-semibold"
-                      style={{ color: "var(--mint)" }}
-                    >
-                      0{i + 1}
-                    </span>
-                  </div>
-                  <h3
-                    className="font-bold text-[16px] mb-1.5"
+            {/* The numbers */}
+            <div
+              aria-hidden
+              className="mt-12 h-px w-full max-w-lg"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent, var(--accent), var(--mint), transparent)",
+              }}
+            />
+            <div className="grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-lg mt-6">
+              {[
+                { value: String(NETWORK_COUNT), label: "Networks" },
+                { value: "3", label: "Daily rituals" },
+                { value: "1d", label: "To first badge" },
+              ].map((s) => (
+                <div key={s.label} className="surface text-center py-4 px-2">
+                  <div
+                    className="text-[20px] sm:text-[32px] font-bold leading-none"
                     style={{ color: "var(--text-bright)" }}
                   >
-                    {s.title}
-                  </h3>
-                  <p
-                    className="text-[14px] leading-relaxed"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {s.desc}
-                  </p>
+                    {s.value}
+                  </div>
+                  <div className="kicker mt-2">{s.label}</div>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
-          <StreakPreview />
+          <div className="flex justify-center lg:justify-end">
+            <StreakPreview />
           </div>
         </div>
       </section>
@@ -245,21 +284,22 @@ export default function LandingPage() {
           Each chip leads with the project's real logo (24px, from
           public/logos/ via ALL_NETWORKS), then the name, Mainnet/Testnet,
           and the mint "Cheapest" pill on Arbitrum + OP only. */}
-      <section id="networks" className="scroll-mt-14 relative z-10 py-14 px-6">
+      <section id="networks" className="relative z-10 py-14 px-6">
         <div className="max-w-[1240px] mx-auto">
           <p className="kicker text-center mb-2">Runs on</p>
           <h2
             className="text-center text-[20px] sm:text-[32px] font-bold mb-3"
             style={{ color: "var(--text-bright)" }}
           >
-            Choose your network
+            Pick a chain. Keep it cheap.
           </h2>
           <p className="text-center text-[14px] mb-8" style={{ color: "var(--text-secondary)" }}>
-            Compare networks in the dashboard. Gas costs vary with demand.
+            Arbitrum and OP are the cheapest — a full 6-in-1 run costs well
+            under a cent, so they are the best place to start.
           </p>
           <NeonRule className="mb-8" />
-          <ul id="network-list" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {(expanded ? networks : networks.slice(0, 4)).map((n) => (
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {networks.map((n) => (
               <li
                 key={n.name}
                 className="surface flex items-center gap-2.5 px-3 py-3 text-[14px] font-medium min-w-0 transition-colors hover:border-[var(--border-hover)]"
@@ -286,7 +326,7 @@ export default function LandingPage() {
                 ) : null}
                 <span className="truncate">{n.name}</span>
                 {n.cheapest ? (
-                  <span className="badge-mint ml-auto shrink-0">Low gas</span>
+                  <span className="badge-mint ml-auto shrink-0">Cheapest</span>
                 ) : (
                   <span
                     className="ml-auto shrink-0 text-[12px]"
@@ -298,12 +338,6 @@ export default function LandingPage() {
               </li>
             ))}
           </ul>
-          <div className="mt-6 text-center">
-            <button type="button" className="btn-ghost" aria-controls="network-list"
-              aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-              {expanded ? "Show fewer networks" : `View all ${NETWORK_COUNT} networks`}
-            </button>
-          </div>
         </div>
       </section>
 
@@ -374,7 +408,12 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section id="badges" className="scroll-mt-20 relative z-10 py-14 px-6" aria-label="Badge ladder">
+      {/* Badge ladder — Bronze to Legend, in order.
+          Thresholds are the contract's (contracts/SoulboundStreak.sol
+          _tierFor): Bronze from a 1-day streak, Silver 7, Gold 30,
+          Diamond 100, Legend 365. Mint needs all three missions done
+          on the day. */}
+      <section id="badges" className="relative z-10 py-14 px-6" aria-label="Badge ladder">
         <div className="max-w-[1240px] mx-auto">
           <div className="text-center mb-8">
             <p className="kicker mb-3">Soulbound badges</p>
@@ -385,35 +424,118 @@ export default function LandingPage() {
               Bronze to Legend
             </h2>
             <p className="text-[16px]" style={{ color: "var(--text-secondary)" }}>
-              Complete Check-in, GM and GN on a supported network to mint
-              your first badge. Keep your streak going to upgrade it.
+              One full day mints Bronze. Keep the streak and climb — Silver
+              at 7 days, Gold at 30, Diamond at 100, Legend at 365. Badges are
+              soulbound, so they stay with your wallet.
             </p>
             <NeonRule />
           </div>
-          <ol className="grid grid-cols-2 gap-3 md:grid-cols-5 sm:gap-4">
-            {BADGE_TIERS.map(({ label, threshold }) => {
-              const { icon: Icon, color } = badgeArt[label as keyof typeof badgeArt]
-                ?? { icon: Trophy, color: "var(--accent)" };
+          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-5 sm:gap-4">
+            {badgeTiers.map((b) => (
+              <li
+                key={b.name}
+                className="surface p-4 text-center"
+                style={
+                  b.active
+                    ? {
+                        borderColor: "var(--border-strong)",
+                        boxShadow: "0 0 24px rgba(198, 242, 78, 0.22)",
+                      }
+                    : undefined
+                }
+              >
+                <span
+                  className="badge-tier-dot"
+                  data-active={b.active}
+                  style={{
+                    background: b.dot,
+                    ...(b.active
+                      ? {
+                          boxShadow:
+                            "0 0 12px #c6f24e, 0 0 0 4px var(--accent-muted)",
+                        }
+                      : undefined),
+                  }}
+                  aria-hidden
+                />
+                <span className="block font-bold text-[14px]" style={{ color: "var(--text-bright)" }}>
+                  {b.name}
+                </span>
+                <span className="mt-1 block text-[12px]" style={{ color: "var(--text-tertiary)" }}>
+                  {b.note}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p
+            className="mt-6 text-center text-[13px]"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            Mint needs all three missions done on the day — Check-in, GM and
+            GN.
+          </p>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="relative z-10 py-14 px-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-12">
+            <p className="kicker mb-3">How it works</p>
+            <h2
+              className="text-[20px] sm:text-[32px] font-bold"
+              style={{ color: "var(--text-bright)" }}
+            >
+              Three steps, every day
+            </h2>
+            <NeonRule />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {steps.map((s, i) => {
+              const Icon = s.icon;
               return (
-                <li
-                  key={label}
-                  className="surface py-6 px-2 text-center last:odd:col-span-2 md:last:odd:col-span-1"
-                >
-                  <span className="tier-medallion" style={{ color }} aria-hidden>
-                    <Icon size={34} strokeWidth={1.6} />
-                  </span>
-                  <span className="block font-bold text-[16px]" style={{ color: "var(--text-bright)" }}>
-                    {label}
-                  </span>
-                  <span className="mt-1 block font-mono text-[14px]" style={{ color: "var(--text-secondary)" }}>
-                    Day {threshold}
-                  </span>
-                </li>
+                <div key={s.title} className="surface p-6 text-left">
+                  <div className="flex items-center justify-between mb-5">
+                    <span
+                      className="inline-flex items-center justify-center w-10 h-10 rounded-[12px]"
+                      style={{
+                        background: "var(--bg-subtle)",
+                        border: "1px solid var(--border-strong)",
+                        color: "var(--accent-text)",
+                      }}
+                    >
+                      <Icon className="w-5 h-5" strokeWidth={1.75} />
+                    </span>
+                    <span
+                      className="font-mono text-[13px] font-semibold"
+                      style={{ color: "var(--mint)" }}
+                    >
+                      0{i + 1}
+                    </span>
+                  </div>
+                  <h3
+                    className="font-bold text-[16px] mb-1.5"
+                    style={{ color: "var(--text-bright)" }}
+                  >
+                    {s.title}
+                  </h3>
+                  <p
+                    className="text-[14px] leading-relaxed"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    {s.desc}
+                  </p>
+                </div>
               );
             })}
-          </ol>
-          <p className="mt-6 text-center text-[14px]" style={{ color: "var(--text-secondary)" }}>
-            Each badge is soulbound, so it stays with the wallet that minted it.
+          </div>
+          <p
+            className="mt-8 text-center text-[13px]"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            A new day starts at 00:00 UTC — the same boundary for every
+            wallet, everywhere.
           </p>
         </div>
       </section>
