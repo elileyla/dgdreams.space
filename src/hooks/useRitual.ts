@@ -1,6 +1,5 @@
 "use client";
 
-import { recordFlight } from "@/lib/flightLog";
 import { createContext, useContext, useRef, useCallback, useEffect, useMemo, useState } from "react";
 import { useAccount, useConfig, useReadContract, useWriteContract } from "wagmi";
 import { getPublicClient } from "@wagmi/core";
@@ -208,7 +207,6 @@ function useRitualState() {
         }
 
         markDayComplete(utcDayKey());
-        recordFlight(account,{chain:network.id,id,hash,time:Date.now()});
         if (scope !== currentScope.current) return hash;
         setDoneIds((prev) => {
           const next = new Set(prev);

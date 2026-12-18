@@ -21,8 +21,7 @@ import ThemeSwitcher from "@/components/ThemeSwitcher";
  */
 
 const LINKS = [
-  { href: "/#networks", label: "Networks" },
-  { href: "/gallery", label: "Gallery" },
+  { href: "/dashboard", label: "Today" },
   { href: "/faq", label: "FAQ" },
 ];
 
@@ -113,7 +112,7 @@ export default function SiteHeader() {
               side clusters. */}
           <nav
             aria-label="Primary"
-            className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-full p-1 lg:flex"
+            className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-full p-1 md:flex"
             style={{
               border: "1px solid var(--border-default)",
               background: "color-mix(in srgb, var(--bg-card) 55%, transparent)",
@@ -125,7 +124,6 @@ export default function SiteHeader() {
                 <Link prefetch={false}
                   key={link.href}
                   href={link.href}
-                  onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className="rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors"
                   style={{
@@ -151,7 +149,7 @@ export default function SiteHeader() {
               href="/dashboard"
               className="btn-primary h-9 px-4 text-[13px] sm:h-10 sm:px-5"
             >
-              Launch app
+              Open app
               <ArrowUpRight className="w-4 h-4" strokeWidth={2.2} />
             </Link>
             <button
@@ -160,7 +158,7 @@ export default function SiteHeader() {
               aria-expanded={open}
               aria-controls="site-menu"
               aria-label={open ? "Close menu" : "Open menu"}
-              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-full"
+              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full"
               style={{
                 border: "1px solid var(--border-default)",
                 color: "var(--text-bright)",
@@ -185,7 +183,7 @@ export default function SiteHeader() {
       {open ? (
         <div
           id="site-menu"
-          className="lg:hidden absolute inset-x-0 top-full px-5 pb-5 pt-2 shadow-[0_24px_40px_-24px_rgba(0,0,0,0.6)]"
+          className="md:hidden absolute inset-x-0 top-full px-5 pb-5 pt-2 shadow-[0_24px_40px_-24px_rgba(0,0,0,0.6)]"
           style={{
             background: "color-mix(in srgb, var(--bg-base) 94%, transparent)",
             backdropFilter: "blur(14px)",
@@ -200,7 +198,6 @@ export default function SiteHeader() {
                 <Link prefetch={false}
                   key={link.href}
                   href={link.href}
-                  onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className="flex items-center justify-between rounded-xl px-3 py-3 text-[15px] font-medium"
                   style={{
