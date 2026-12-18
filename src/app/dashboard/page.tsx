@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useAccount } from "wagmi";
 import { Orbit, Sunrise } from "lucide-react";
 
@@ -23,13 +23,34 @@ import { useRitual } from "@/hooks/useRitual";
  * (chain-qualified "<chainId>:<taskId>" ids), and finishing a run
  * re-probes so the hero's counts move with it.
  *
- * "Non-EVM" is where ecosystems that don't speak EVM will live — Solana
- * mainnet first, TON next. For now it holds static placeholder cards
- * only: no wallet stack, no RPC, nothing heavy. The tab stays so the
- * mainnet launch has its room ready. The active tab syncs to
- * ?tab=nonevm so it is linkable and survives a refresh; the default
- * (no param) is Today.
+ * "Non-EVM" is where ecosystems that don't speak EVM live — Solana
+ * mainnet first, TON next. The Solana stack (@solana/web3.js + wallet
+ * adapter) loads via next/dynamic ONLY when this tab is first opened:
+ * loading it on every dashboard visit is what froze a weak machine in
+ * the devnet slice. The active tab syncs to ?tab=nonevm so it is
+ * linkable and survives a refresh; the default (no param) is Today.
  */
+
+const SolanaWalletBridge = dynamic(
+  () => import("@/components/solana/SolanaWalletBridge"),
+  {
+    ssr: false,
+    loading: () => (
+      <section
+        className="rounded-[24px] px-5 py-10 text-center"
+        style={{
+          background: "var(--bg-card)",
+          border: "1px solid var(--border-default)",
+        }}
+        aria-label="Solana, loading"
+      >
+        <p className="text-[14px]" style={{ color: "var(--text-tertiary)" }}>
+          Loading Solana…
+        </p>
+      </section>
+    ),
+  },
+);
 export default function DashboardPage() {
   // NB: ActiveNetworkProvider lives *inside* AppShell. The hook below must
   // therefore run in a child of AppShell — calling useRitual() here (the
@@ -51,7 +72,7 @@ const TABS: {
   hint?: string;
 }[] = [
   { id: "today", label: "Today", icon: Sunrise },
-  { id: "nonevm", label: "Non-EVM", icon: Orbit, hint: "soon" },
+  { id: "nonevm", label: "Non-EVM", icon: Orbit, hint: "live" },
 ];
 
 function tabFromUrl(): DashboardTab {
@@ -65,13 +86,21 @@ function DashboardBody() {
   const { isConnected } = useAccount();
   const { network, account, doneIds, refresh } = useRitual();
   const [tab, setTab] = useState<DashboardTab>("today");
+  // Latch: the Solana chunk mounts on first Non-EVM open and then stays
+  // mounted (hidden) so wallet state survives tab switches. Until then
+  // zero @solana code is downloaded or executed.
+  const [nonevmOpened, setNonevmOpened] = useState(false);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Read the tab from the URL on mount and on back/forward. Deliberately
   // not useSearchParams: this route is prerendered, and that hook would
   // force a Suspense boundary (or fail the build) for one query param.
   useEffect(() => {
-    const apply = () => setTab(tabFromUrl());
+    const apply = () => {
+      const next = tabFromUrl();
+      setTab(next);
+      if (next === "nonevm") setNonevmOpened(true);
+    };
     apply();
     window.addEventListener("popstate", apply);
     return () => window.removeEventListener("popstate", apply);
@@ -79,6 +108,7 @@ function DashboardBody() {
 
   const selectTab = useCallback((next: DashboardTab) => {
     setTab(next);
+    if (next === "nonevm") setNonevmOpened(true);
     const url = new URL(window.location.href);
     if (next === "nonevm") {
       url.searchParams.set("tab", "nonevm");
@@ -172,8 +202,9 @@ function DashboardBody() {
       </div>
 
       {/* Both panels stay mounted and toggle with `hidden`, so tab
-          switches never drop EVM probe state. The Non-EVM panel is
-          static placeholders, so keeping it mounted costs nothing. */}
+          switches never drop EVM probe state or the Solana wallet
+          connection. The Solana bridge only mounts after the Non-EVM
+          tab is first opened (nonevmOpened latch above). */}
       <div
         role="tabpanel"
         id="dashboard-panel-today"
@@ -207,47 +238,8 @@ function DashboardBody() {
         hidden={tab !== "nonevm"}
         className="space-y-4 sm:space-y-6"
       >
-        {/* Static placeholder until the Solana mainnet launch — no
-            wallet code, no RPC, no connect button. */}
-        <section
-          className="rounded-[20px] border border-dashed px-5 py-5"
-          style={{ borderColor: "var(--border-strong)" }}
-          aria-label="Solana, mainnet soon"
-        >
-          <div className="flex flex-wrap items-center gap-3">
-            <Image
-              src="/logos/solana.svg"
-              alt=""
-              width={28}
-              height={28}
-              className="shrink-0"
-            />
-            <p
-              className="text-[14px] font-semibold"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Solana · SOL
-              <span
-                className="ml-2 text-[11px] font-semibold uppercase tracking-wide px-2 py-1 rounded-full align-middle"
-                style={{
-                  background: "var(--mint-soft)",
-                  border:
-                    "1px solid color-mix(in srgb, var(--mint) 40%, transparent)",
-                  color: "var(--mint)",
-                }}
-              >
-                Mainnet soon
-              </span>
-            </p>
-          </div>
-          <p
-            className="text-[13px] mt-2 leading-relaxed"
-            style={{ color: "var(--text-faint)" }}
-          >
-            Check-in 15, GM 25, GN 25 — the same daily ritual, coming to
-            Solana mainnet. The day resets at 00:00 UTC.
-          </p>
-        </section>
+        {/* Solana mainnet, lazy: mounts on first Non-EVM open only. */}
+        {nonevmOpened ? <SolanaWalletBridge /> : null}
 
         {/* Honest placeholder for the next ecosystem — no fake network,
             no count. TON lands here when its phase ships. */}
