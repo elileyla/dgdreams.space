@@ -3,8 +3,6 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import "@rainbow-me/rainbowkit/styles.css";
 import { Providers } from "./providers";
-import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Manrope, Monoton, JetBrains_Mono } from "next/font/google";
 
 /**
@@ -99,15 +97,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="bg-[var(--bg-base)] text-[var(--text-primary)] antialiased">
         <Providers>
           {children}
-          {/* Vercel's own script host is unreachable in local dev (the console
-              shows a failed fetch on every page load), so only mount these in
-              production builds where they actually collect data. */}
-          {process.env.NODE_ENV === "production" ? (
-            <>
-              <Analytics />
-              <SpeedInsights />
-            </>
-          ) : null}
         </Providers>
       </body>
     </html>
