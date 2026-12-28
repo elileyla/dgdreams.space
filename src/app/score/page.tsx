@@ -40,10 +40,16 @@ type Filter = "all" | "active" | "established";
 type Sort = "score" | "name" | "tx";
 
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const SUI_ADDRESS = /^0x[0-9a-fA-F]{64}$/;
+// TON friendly (48 chars, base64url) or raw (workchain:64 hex).
+const TON_ADDRESS =
+  /^(-1|0):[0-9a-fA-F]{64}$|^[A-Za-z0-9_-]{48}$/;
 
 function formatBalance(balance: number | null, symbol: string): string {
   if (balance === null) return "—";
   if (balance === 0) return `0 ${symbol}`;
+  if (balance < 0.000001) return `<0.000001 ${symbol}`;
   const text =
     balance >= 1000
       ? balance.toLocaleString(undefined, { maximumFractionDigits: 0 })
@@ -78,11 +84,23 @@ export default function ActivityScorePage() {
   const [sort, setSort] = useState<Sort>("score");
   const [copied, setCopied] = useState(false);
   const runId = useRef(0);
+  const prefilledRef = useRef<string | null>(null);
+  const checkedRef = useRef<{
+    evm: string;
+    solana: string;
+    sui: string;
+    ton: string;
+  } | null>(null);
 
   // Prefill from the connected wallet; checking stays an explicit action
   // so opening the page never fires 25 networks' worth of RPC traffic.
   useEffect(() => {
-    if (isConnected && connectedAddress && !evmAddress) {
+    if (
+      isConnected &&
+      connectedAddress &&
+      (!evmAddress || evmAddress === prefilledRef.current)
+    ) {
+      prefilledRef.current = connectedAddress;
       setEvmAddress(connectedAddress);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -105,6 +123,19 @@ export default function ActivityScorePage() {
       setFormError("That EVM address does not look valid (0x + 40 hex chars).");
       return;
     }
+    if (solana && !SOLANA_ADDRESS.test(solana)) {
+      setFormError("That Solana address does not look valid (base58).");
+      return;
+    }
+    if (sui && !SUI_ADDRESS.test(sui)) {
+      setFormError("That Sui address does not look valid (0x + 64 hex chars).");
+      return;
+    }
+    if (ton && !TON_ADDRESS.test(ton)) {
+      setFormError("That TON address does not look valid.");
+      return;
+    }
+    checkedRef.current = { evm, solana, sui, ton };
     setFormError(null);
     setCopied(false);
     const id = ++runId.current;
@@ -152,20 +183,24 @@ export default function ActivityScorePage() {
 
   const retry = useCallback(
     async (activity: NetworkActivity) => {
-      const evm = evmAddress.trim();
+      // Retry the addresses that were actually checked, not whatever
+      // is in the inputs now; a newer check supersedes this retry.
+      const checked = checkedRef.current;
+      if (!checked) return;
+      const id = runId.current;
       let fresh: NetworkActivity | null = null;
-      if (activity.kind === "evm" && evm) {
-        fresh = await fetchOneEvmActivity(activity.key, evm);
-      } else if (activity.kind === "solana") {
-        fresh = await fetchSolanaActivity(solanaAddress.trim());
-      } else if (activity.kind === "sui") {
-        fresh = await fetchSuiActivity(suiAddress.trim());
-      } else if (activity.kind === "ton") {
-        fresh = await fetchTonActivity(tonAddress.trim());
+      if (activity.kind === "evm" && checked.evm) {
+        fresh = await fetchOneEvmActivity(activity.key, checked.evm);
+      } else if (activity.kind === "solana" && checked.solana) {
+        fresh = await fetchSolanaActivity(checked.solana);
+      } else if (activity.kind === "sui" && checked.sui) {
+        fresh = await fetchSuiActivity(checked.sui);
+      } else if (activity.kind === "ton" && checked.ton) {
+        fresh = await fetchTonActivity(checked.ton);
       }
-      if (fresh) upsert(fresh);
+      if (fresh && runId.current === id) upsert(fresh);
     },
-    [evmAddress, solanaAddress, suiAddress, tonAddress, upsert],
+    [upsert],
   );
 
   const scored = useMemo(
@@ -362,6 +397,11 @@ export default function ActivityScorePage() {
             ).map(([id, label]) => (
               <button
                 key={id}
+                title={
+                  id === "established"
+                    ? "At least 10 active days or a wallet age of 180+ days"
+                    : undefined
+                }
                 onClick={() => setFilter(id)}
                 className="px-3 py-1.5 rounded-lg text-xs transition-opacity hover:opacity-85"
                 style={
@@ -418,8 +458,7 @@ export default function ActivityScorePage() {
           </section>
         )}
 
-        {!hasResults && !checking && <HowItWorks />}
-        {hasResults && <HowItWorks />}
+        <HowItWorks />
       </div>
     </DashboardLayout>
   );
@@ -466,6 +505,8 @@ function OverallCard({
             </span>
             <button
               onClick={onCopy}
+              disabled={checking}
+              title={checking ? "Wait for the check to finish" : undefined}
               className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-opacity hover:opacity-80"
               style={{
                 background: "color-mix(in srgb, var(--accent) 10%, transparent)",
@@ -563,7 +604,7 @@ function ScoreBar({ part }: { part: ScorePart }) {
         <span className="text-[12px] font-mono text-[var(--text-tertiary)]">
           {part.earned === null
             ? "—"
-            : `${Math.round(part.earned)}/${part.max}`}
+            : `${part.earned.toFixed(1)}/${part.max}`}
         </span>
       </div>
       <div
@@ -688,7 +729,7 @@ function NetworkCard({
           value={
             activity.walletAgeDays === null
               ? "—"
-              : formatAge(activity.walletAgeDays)
+              : `${formatAge(activity.walletAgeDays)}${activity.historyCapped && !activity.walletAgeExact ? "+" : ""}`
           }
         />
       </dl>

@@ -305,20 +305,24 @@ export function scoreOverall(
     {
       id: "breadth",
       label: "Active-days breadth",
+      // No readable history anywhere: neutral 30% like per-network
+      // unreadable components, never rescaled away.
       earned:
-        meanActiveDaysScale === null ? null : 20 * meanActiveDaysScale,
+        checked === 0
+          ? null
+          : meanActiveDaysScale === null
+            ? 0.3 * 20
+            : 20 * meanActiveDaysScale,
       max: 20,
       detail:
         withHistory.length === 0
-          ? "no explorer history readable yet"
+          ? "no explorer history readable — neutral 30%"
           : `${totalActiveDays} active days across ${withHistory.length} readable networks`,
     },
   ];
 
-  const readable = parts.filter((p) => p.earned !== null);
-  const earned = readable.reduce((sum, p) => sum + (p.earned ?? 0), 0);
-  const available = readable.reduce((sum, p) => sum + p.max, 0);
-  const score = available === 0 ? 0 : Math.round((100 * earned) / available);
+  const earned = parts.reduce((sum, p) => sum + (p.earned ?? 0), 0);
+  const score = checked === 0 ? 0 : Math.round(earned);
 
   return {
     score,
@@ -329,6 +333,9 @@ export function scoreOverall(
     bestNetworkScore,
     totalActiveDays,
     historyNetworks: withHistory.length,
-    top: [...ok].sort((a, b) => b.score.score - a.score.score).slice(0, 5),
+    top: [...ok]
+      .filter((r) => r.score.score > 0)
+      .sort((a, b) => b.score.score - a.score.score)
+      .slice(0, 5),
   };
 }
