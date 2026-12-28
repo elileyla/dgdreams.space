@@ -231,13 +231,13 @@ export default function ActivityScorePage() {
           </div>
 
           <form
-            className="mt-4 space-y-3"
+            className="mt-4 space-y-3 w-full"
             onSubmit={(e) => {
               e.preventDefault();
               void check();
             }}
           >
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col sm:flex-row gap-2 w-full">
               <label className="flex-1 flex items-center gap-2 rounded-lg px-3 py-2.5"
                 style={{
                   background: "var(--bg-card)",
@@ -277,7 +277,7 @@ export default function ActivityScorePage() {
             <button
               type="button"
               onClick={() => setShowNonEvm((v) => !v)}
-              className="flex items-center gap-1 text-[12px] text-[var(--accent-text)] hover:opacity-80"
+              className="flex w-fit items-center gap-1 text-[12px] text-[var(--accent-text)] hover:opacity-80"
               aria-expanded={showNonEvm}
             >
               <ChevronDown
@@ -317,7 +317,7 @@ export default function ActivityScorePage() {
                 {formError}
               </p>
             )}
-            <p className="text-[12px] text-[var(--text-tertiary)]">
+            <p className="block w-full text-[12px] text-[var(--text-tertiary)]">
               Read-only: addresses are checked against public RPCs in your
               browser. Nothing is signed and no wallet connection is needed.
             </p>
