@@ -1,0 +1,12 @@
+[package]
+name = "dgdreams-streak-ton"
+description = "DGDreams daily streak contract for TON / GRAM"
+version = "1.0.0"
+repository = "https://github.com/elileyla/dgdreams.space"
+
+[toolchain]
+acton = "1.2.1"
+
+[contracts.DGDreamsStreak]
+display-name = "DGDreams Streak"
+src = "contracts/streak.tolk"

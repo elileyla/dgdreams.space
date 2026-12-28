@@ -42,3 +42,8 @@ programs/**/*-keypair.json
 
 # Sui Move build output
 programs/**/build/
+# Acton (TON) local wallets/secrets and generated files
+programs/**/wallets.toml
+programs/**/global.wallets.toml
+programs/**/gen/
+programs/**/.acton/
