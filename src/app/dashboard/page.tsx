@@ -23,11 +23,10 @@ import { useRitual } from "@/hooks/useRitual";
  * (chain-qualified "<chainId>:<taskId>" ids), and finishing a run
  * re-probes so the hero's counts move with it.
  *
- * "Non-EVM" is where ecosystems that don't speak EVM live — Solana
- * mainnet first, TON next. The Solana stack (@solana/web3.js + wallet
- * adapter) loads via next/dynamic ONLY when this tab is first opened:
- * loading it on every dashboard visit is what froze a weak machine in
- * the devnet slice. The active tab syncs to ?tab=nonevm so it is
+ * "Non-EVM" is where ecosystems that don't speak EVM live — Solana,
+ * Sui and TON mainnets. Each stack (wallet adapter + chain SDK) loads via
+ * next/dynamic ONLY when this tab is first opened: loading it on every
+ * dashboard visit is what froze a weak machine in the Solana devnet slice. The active tab syncs to ?tab=nonevm so it is
  * linkable and survives a refresh; the default (no param) is Today.
  */
 
@@ -72,6 +71,27 @@ const SuiWalletBridge = dynamic(
     ),
   },
 );
+const TonWalletBridge = dynamic(
+  () => import("@/components/ton/TonWalletBridge"),
+  {
+    ssr: false,
+    loading: () => (
+      <section
+        className="rounded-[24px] px-5 py-10 text-center"
+        style={{
+          background: "var(--bg-card)",
+          border: "1px solid var(--border-default)",
+        }}
+        aria-label="TON, loading"
+      >
+        <p className="text-[14px]" style={{ color: "var(--text-tertiary)" }}>
+          Loading TON…
+        </p>
+      </section>
+    ),
+  },
+);
+
 export default function DashboardPage() {
   // NB: ActiveNetworkProvider lives *inside* AppShell. The hook below must
   // therefore run in a child of AppShell — calling useRitual() here (the
@@ -265,40 +285,8 @@ function DashboardBody() {
         {/* Sui mainnet, same lazy latch as Solana. */}
         {nonevmOpened ? <SuiWalletBridge /> : null}
 
-        {/* Honest placeholder for the next ecosystem — no fake network,
-            no count. TON lands here when its phase ships. */}
-        <section
-          className="rounded-[20px] border border-dashed px-5 py-5"
-          style={{ borderColor: "var(--border-strong)" }}
-          aria-label="TON, coming next"
-        >
-          <div className="flex flex-wrap items-center gap-3">
-            <p
-              className="text-[14px] font-semibold"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              TON
-              <span
-                className="ml-2 text-[11px] font-semibold uppercase tracking-wide px-2 py-1 rounded-full align-middle"
-                style={{
-                  background: "var(--cyan-soft)",
-                  border:
-                    "1px solid color-mix(in srgb, var(--cyan) 40%, transparent)",
-                  color: "var(--cyan)",
-                }}
-              >
-                Next
-              </span>
-            </p>
-          </div>
-          <p
-            className="text-[13px] mt-2 leading-relaxed"
-            style={{ color: "var(--text-faint)" }}
-          >
-            The next ecosystem lands here — same Check-in, GM and GN ritual,
-            its own wallet and streak. Solana mainnet is first; TON follows.
-          </p>
-        </section>
+        {/* TON (GRAM) mainnet, same lazy latch as Solana and Sui. */}
+        {nonevmOpened ? <TonWalletBridge /> : null}
       </div>
     </div>
   );

@@ -44,8 +44,8 @@ const features = [
   {
     icon: Globe,
     title: `${TOTAL_NETWORK_COUNT} networks, one place`,
-    desc: "Run the same daily rituals on Ethereum, Base, Arbitrum, BNB Chain, GenLayer, Solana, Sui and more without switching apps.",
-    detail: `${NETWORK_COUNT} EVM (${ALL_NETWORKS.filter((n) => !n.isTestnet).length} mainnet + ${ALL_NETWORKS.filter((n) => n.isTestnet).length} testnet) + Solana + Sui — one ritual, no switching apps.`,
+    desc: "Run the same daily rituals on Ethereum, Base, Arbitrum, BNB Chain, GenLayer, Solana, Sui, TON and more without switching apps.",
+    detail: `${NETWORK_COUNT} EVM (${ALL_NETWORKS.filter((n) => !n.isTestnet).length} mainnet + ${ALL_NETWORKS.filter((n) => n.isTestnet).length} testnet) + Solana + Sui + TON — one ritual, no switching apps.`,
     href: "#networks",
     link: "View networks",
   },

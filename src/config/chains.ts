@@ -738,7 +738,7 @@ export const dashboardNetworks = [
 export const NETWORK_COUNT = allChains.length;
 export const SUPPORTED_NETWORK_COUNT = NETWORK_COUNT;
 
-/** Non-EVM ecosystems live in the dashboard Non-EVM tab: Solana + Sui. */
-export const NON_EVM_NETWORK_COUNT = 2;
-/** Every network a user can run missions on: 22 EVM + Solana + Sui. */
+/** Non-EVM ecosystems live in the dashboard Non-EVM tab: Solana + Sui + TON. */
+export const NON_EVM_NETWORK_COUNT = 3;
+/** Every network a user can run missions on: 22 EVM + Solana + Sui + TON. */
 export const TOTAL_NETWORK_COUNT = NETWORK_COUNT + NON_EVM_NETWORK_COUNT;
