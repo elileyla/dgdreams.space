@@ -6,24 +6,36 @@
  * Everything here is a pure function of already-fetched on-chain data;
  * fetching lives in lib/activityData.ts.
  *
+ * The score measures REAL on-chain activity — the signals networks
+ * themselves look at for airdrops and allowlists. DGDreams missions,
+ * streaks and today's flags are shown on the cards as information only
+ * and contribute NOTHING to the score.
+ *
  * Per-network score (0–100), five components:
- *   Transaction volume   30  log-scaled nonce/tx count, saturates at 1,000
- *   DGDreams missions    25  log-scaled lifetime missions, saturates at 90
- *                            (≈30 full days of Check-in + GM + GN)
- *   Streak               20  sqrt-scaled streak days, saturates at 30
- *   Today's missions     15  5 points per mission done today (UTC)
+ *   Transaction volume   35  log-scaled tx count, saturates at 1,000
+ *   Active days          30  distinct UTC days with transactions in the
+ *                            fetched history, sqrt-scaled, saturates at 50
+ *   Wallet age           15  days since the first transaction,
+ *                            sqrt-scaled, saturates at 365
+ *   Contract diversity   10  distinct counterparties interacted with,
+ *                            log-scaled, saturates at 25
  *   Funded               10  native balance above zero
  *
- * Networks where a component cannot be read (e.g. GenLayer has no
- * NikBase contract, so no streak/missions) drop that component and the
- * remaining ones are rescaled to 100 — a network is never punished for
- * data that does not exist, and the breakdown shows what was measured.
+ * Active days / age / diversity come from explorer transaction history
+ * (see activityData.ts). Where history cannot be read keylessly (e.g.
+ * Etherscan-family explorers, OKLink, GenLayer), those components are
+ * dropped and the remaining ones rescaled to 100 — a network is never
+ * punished for data that does not exist, and the breakdown shows what
+ * was measured. History is fetched bounded (latest ~250 txs), so on a
+ * very active wallet active-days/age/diversity are lower bounds; the
+ * card says "based on latest N transactions" when that cap was hit.
  *
  * Overall score (0–100), four components:
  *   Network coverage     30  share of checked networks with any activity
  *   Activity depth       30  mean per-network score across checked networks
- *   Streak consistency   20  best streak anywhere, sqrt-scaled to 30 days
- *   Today's missions     20  share of readable missions done today
+ *   Best network         20  highest single-network score
+ *   Active-days breadth  20  mean sqrt-scaled active days (saturates 50)
+ *                            across networks whose history was readable
  */
 
 export type NetworkKind = "evm" | "solana" | "sui" | "ton";
@@ -52,6 +64,17 @@ export interface NetworkActivity {
   txCapped?: boolean;
   /** native-token balance in whole units; null when unreadable */
   balance: number | null;
+  /** distinct UTC days with txs in fetched history; null if no history */
+  activeDays: number | null;
+  /** days since first tx (lower bound when history capped); null if none */
+  walletAgeDays: number | null;
+  /** distinct counterparties in fetched history; null if unreadable */
+  contractDiversity: number | null;
+  /** transactions the history metrics are based on; null if no history */
+  historyTxCount: number | null;
+  /** true when older history exists beyond the fetched window */
+  historyCapped?: boolean;
+  /* DGDreams info only — displayed, never scored. */
   /** current streak days; null when the network has no readable streak */
   streakDays: number | null;
   /** lifetime DGDreams missions (actions); null when unreadable */
@@ -100,60 +123,77 @@ export interface NetworkScore {
   score: number;
   tier: ScoreTier;
   parts: ScorePart[];
-  /** any sign of life: a transaction, a mission, or a balance */
+  /** any sign of life: a transaction or a balance */
   active: boolean;
+  /** DGDreams info only (not scored): missions done today, if readable */
   todayDone: number | null;
+  /** true when history-based components were measured */
+  historyReadable: boolean;
 }
 
 const logScale = (value: number, saturation: number) =>
   Math.min(1, Math.log10(1 + Math.max(0, value)) / Math.log10(1 + saturation));
 
+const sqrtScale = (value: number, saturation: number) =>
+  Math.sqrt(Math.min(1, Math.max(0, value) / saturation));
+
 export function scoreNetwork(a: NetworkActivity): NetworkScore {
   const todayDone = a.today
     ? Number(a.today.checkIn) + Number(a.today.gm) + Number(a.today.gn)
     : null;
+  const historySuffix = a.historyCapped
+    ? ` (latest ${a.historyTxCount?.toLocaleString()} txs)`
+    : "";
 
   const parts: ScorePart[] = [
     {
       id: "tx",
       label: "Transaction volume",
-      earned: a.txCount === null ? null : 30 * logScale(a.txCount, 1000),
-      max: 30,
+      earned: a.txCount === null ? null : 35 * logScale(a.txCount, 1000),
+      max: 35,
       detail:
         a.txCount === null
           ? "not readable"
           : `${a.txCount.toLocaleString()}${a.txCapped ? "+" : ""} transactions`,
     },
     {
-      id: "missions",
-      label: "DGDreams missions",
+      id: "activeDays",
+      label: "Active days",
       earned:
-        a.missionsTotal === null ? null : 25 * logScale(a.missionsTotal, 90),
-      max: 25,
+        a.activeDays === null ? null : 30 * sqrtScale(a.activeDays, 50),
+      max: 30,
       detail:
-        a.missionsTotal === null
-          ? "no readable mission contract"
-          : `${a.missionsTotal.toLocaleString()} lifetime missions`,
+        a.activeDays === null
+          ? "no keyless explorer history"
+          : `${a.activeDays} distinct day${a.activeDays === 1 ? "" : "s"}${historySuffix}`,
     },
     {
-      id: "streak",
-      label: "Streak",
+      id: "age",
+      label: "Wallet age",
       earned:
-        a.streakDays === null
+        a.walletAgeDays === null
           ? null
-          : 20 * Math.sqrt(Math.min(1, a.streakDays / 30)),
-      max: 20,
+          : 15 * sqrtScale(a.walletAgeDays, 365),
+      max: 15,
       detail:
-        a.streakDays === null
-          ? "no readable streak"
-          : `${a.streakDays} day${a.streakDays === 1 ? "" : "s"}`,
+        a.walletAgeDays === null
+          ? "no keyless explorer history"
+          : a.walletAgeDays === 0
+            ? "first transaction today"
+            : `${a.historyCapped ? "at least " : ""}${a.walletAgeDays} day${a.walletAgeDays === 1 ? "" : "s"} since first tx`,
     },
     {
-      id: "today",
-      label: "Today's missions",
-      earned: todayDone === null ? null : todayDone * 5,
-      max: 15,
-      detail: todayDone === null ? "not readable" : `${todayDone}/3 done today`,
+      id: "diversity",
+      label: "Contract diversity",
+      earned:
+        a.contractDiversity === null
+          ? null
+          : 10 * logScale(a.contractDiversity, 25),
+      max: 10,
+      detail:
+        a.contractDiversity === null
+          ? "not readable on this network"
+          : `${a.contractDiversity} distinct counterpart${a.contractDiversity === 1 ? "y" : "ies"}${historySuffix}`,
     },
     {
       id: "funded",
@@ -181,9 +221,9 @@ export function scoreNetwork(a: NetworkActivity): NetworkScore {
     score,
     tier: tierForScore(score),
     parts,
-    active:
-      (a.txCount ?? 0) > 0 || (a.missionsTotal ?? 0) > 0 || (a.balance ?? 0) > 0,
+    active: (a.txCount ?? 0) > 0 || (a.balance ?? 0) > 0,
     todayDone,
+    historyReadable: a.activeDays !== null,
   };
 }
 
@@ -193,9 +233,12 @@ export interface OverallScore {
   parts: ScorePart[];
   checked: number;
   activeNetworks: number;
-  bestStreak: number;
-  todayDone: number;
-  todayReadable: number;
+  /** highest single-network score */
+  bestNetworkScore: number;
+  /** sum of active days over networks whose history was readable */
+  totalActiveDays: number;
+  /** networks whose history was readable (active-days denominator) */
+  historyNetworks: number;
   /** highest-scoring networks, best first */
   top: { activity: NetworkActivity; score: NetworkScore }[];
 }
@@ -206,16 +249,26 @@ export function scoreOverall(
   const ok = results.filter((r) => r.activity.status === "ok");
   const checked = ok.length;
   const activeNetworks = ok.filter((r) => r.score.active).length;
-  const bestStreak = ok.reduce(
-    (best, r) => Math.max(best, r.activity.streakDays ?? 0),
+  const bestNetworkScore = ok.reduce(
+    (best, r) => Math.max(best, r.score.score),
     0,
   );
-  const todayReadable = ok.filter((r) => r.score.todayDone !== null).length;
-  const todayDone = ok.reduce((sum, r) => sum + (r.score.todayDone ?? 0), 0);
+  const withHistory = ok.filter((r) => r.activity.activeDays !== null);
+  const totalActiveDays = withHistory.reduce(
+    (sum, r) => sum + (r.activity.activeDays ?? 0),
+    0,
+  );
   const meanScore =
     checked === 0
       ? 0
       : ok.reduce((sum, r) => sum + r.score.score, 0) / checked;
+  const meanActiveDaysScale =
+    withHistory.length === 0
+      ? null
+      : withHistory.reduce(
+          (sum, r) => sum + sqrtScale(r.activity.activeDays ?? 0, 50),
+          0,
+        ) / withHistory.length;
 
   const parts: ScorePart[] = [
     {
@@ -233,21 +286,22 @@ export function scoreOverall(
       detail: `mean network score ${Math.round(meanScore)}`,
     },
     {
-      id: "streak",
-      label: "Streak consistency",
-      earned: 20 * Math.sqrt(Math.min(1, bestStreak / 30)),
+      id: "best",
+      label: "Best network",
+      earned: checked === 0 ? null : 20 * (bestNetworkScore / 100),
       max: 20,
-      detail: `best streak ${bestStreak} day${bestStreak === 1 ? "" : "s"}`,
+      detail: `strongest network scores ${bestNetworkScore}/100`,
     },
     {
-      id: "today",
-      label: "Today's missions",
+      id: "breadth",
+      label: "Active-days breadth",
       earned:
-        todayReadable === 0
-          ? null
-          : 20 * (todayDone / (3 * todayReadable)),
+        meanActiveDaysScale === null ? null : 20 * meanActiveDaysScale,
       max: 20,
-      detail: `${todayDone}/${3 * todayReadable} readable missions today`,
+      detail:
+        withHistory.length === 0
+          ? "no explorer history readable yet"
+          : `${totalActiveDays} active days across ${withHistory.length} readable networks`,
     },
   ];
 
@@ -262,9 +316,9 @@ export function scoreOverall(
     parts,
     checked,
     activeNetworks,
-    bestStreak,
-    todayDone,
-    todayReadable,
+    bestNetworkScore,
+    totalActiveDays,
+    historyNetworks: withHistory.length,
     top: [...ok].sort((a, b) => b.score.score - a.score.score).slice(0, 5),
   };
 }

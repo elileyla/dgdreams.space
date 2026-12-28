@@ -19,7 +19,6 @@ import {
 import { useAccount } from "wagmi";
 import DashboardLayout from "@/components/DashboardLayout";
 import ProgressRing from "@/components/ui/ProgressRing";
-import UtcCountdown from "@/components/ui/UtcCountdown";
 import { TOTAL_NETWORK_COUNT } from "@/config/chains";
 import {
   fetchEvmActivity,
@@ -37,7 +36,7 @@ import {
 } from "@/lib/activityScore";
 import { MISSIONS } from "@/lib/ritual";
 
-type Filter = "all" | "active" | "today";
+type Filter = "all" | "active" | "established";
 type Sort = "score" | "name" | "tx";
 
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -52,6 +51,14 @@ function formatBalance(balance: number | null, symbol: string): string {
         ? balance.toFixed(3)
         : balance.toPrecision(2);
   return `${text} ${symbol}`;
+}
+
+function formatAge(days: number): string {
+  if (days < 1) return "today";
+  if (days < 30) return `${days}d`;
+  if (days < 365) return `${Math.floor(days / 30)}mo`;
+  const years = days / 365;
+  return `${years >= 10 ? Math.floor(years) : years.toFixed(1)}y`;
 }
 
 export default function ActivityScorePage() {
@@ -175,7 +182,13 @@ export default function ActivityScorePage() {
   const visible = useMemo(() => {
     const filtered = scored.filter(({ activity, score }) => {
       if (filter === "active") return activity.status === "ok" && score.active;
-      if (filter === "today") return score.todayDone === 3;
+      if (filter === "established") {
+        return (
+          activity.status === "ok" &&
+          ((activity.activeDays ?? 0) >= 10 ||
+            (activity.walletAgeDays ?? 0) >= 180)
+        );
+      }
       return true;
     });
     return filtered.sort((a, b) => {
@@ -190,7 +203,7 @@ export default function ActivityScorePage() {
   const copyResult = useCallback(async () => {
     const lines = [
       `DGDreams Activity Score: ${overall.score}/100 — ${overall.tier.label}`,
-      `Active on ${overall.activeNetworks}/${overall.checked} checked networks · best streak ${overall.bestStreak} days · today ${overall.todayDone}/${3 * overall.todayReadable} missions`,
+      `Active on ${overall.activeNetworks}/${overall.checked} checked networks · best network ${overall.bestNetworkScore}/100 · ${overall.totalActiveDays} active days`,
       ...overall.top.map(
         ({ activity, score }) => `${activity.name}: ${score.score}/100`,
       ),
@@ -224,8 +237,10 @@ export default function ActivityScorePage() {
                 Activity Score
               </h1>
               <p className="text-[12px] text-[var(--text-tertiary)]">
-                How active is a wallet across all {TOTAL_NETWORK_COUNT}{" "}
-                DGDreams networks? Resets in <UtcCountdown /> UTC.
+                How active is a wallet really, across all{" "}
+                {TOTAL_NETWORK_COUNT} DGDreams networks? Scored on real
+                on-chain activity — the signals networks themselves look
+                at.
               </p>
             </div>
           </div>
@@ -318,8 +333,9 @@ export default function ActivityScorePage() {
               </p>
             )}
             <p className="block w-full text-[12px] text-[var(--text-tertiary)]">
-              Read-only: addresses are checked against public RPCs in your
-              browser. Nothing is signed and no wallet connection is needed.
+              Read-only: addresses are checked against public RPCs and
+              explorer APIs in your browser. Nothing is signed and no
+              wallet connection is needed.
             </p>
           </form>
         </header>
@@ -341,7 +357,7 @@ export default function ActivityScorePage() {
               [
                 ["all", "All networks"],
                 ["active", "Active"],
-                ["today", "Today complete"],
+                ["established", "Established"],
               ] as [Filter, string][]
             ).map(([id, label]) => (
               <button
@@ -489,8 +505,9 @@ function OverallCard({
 
           <p className="text-[12px] text-[var(--text-tertiary)] mt-3">
             Active on {overall.activeNetworks}/{overall.checked} checked
-            networks · best streak {overall.bestStreak} days · today{" "}
-            {overall.todayDone}/{3 * overall.todayReadable} missions
+            networks · best network {overall.bestNetworkScore}/100 ·{" "}
+            {overall.totalActiveDays} active days across{" "}
+            {overall.historyNetworks} readable networks
             {checking && ` · still checking (${checkedCount}/${expected})…`}
           </p>
 
@@ -659,21 +676,31 @@ function NetworkCard({
           }
         />
         <Stat
-          label="Balance"
-          value={formatBalance(activity.balance, activity.symbol)}
+          label="Active days"
+          value={
+            activity.activeDays === null
+              ? "—"
+              : `${activity.activeDays}${activity.historyCapped ? "+" : ""}`
+          }
         />
         <Stat
-          label="Streak"
+          label="Wallet age"
           value={
-            activity.streakDays === null
+            activity.walletAgeDays === null
               ? "—"
-              : `${activity.streakDays}d`
+              : formatAge(activity.walletAgeDays)
           }
         />
       </dl>
 
+      <p className="text-[11px] text-[var(--text-faint)] mt-3">
+        Balance {formatBalance(activity.balance, activity.symbol)}
+        {activity.streakDays !== null &&
+          ` · DGDreams streak ${activity.streakDays}d`}
+        {" · DGDreams missions are info only, not scored"}
+      </p>
       {activity.today ? (
-        <div className="flex gap-1.5 mt-3">
+        <div className="flex gap-1.5 mt-2">
           {MISSIONS.map((mission) => {
             const done = activity.today?.[mission.id];
             return (
@@ -704,9 +731,8 @@ function NetworkCard({
           })}
         </div>
       ) : (
-        <p className="text-[11px] text-[var(--text-faint)] mt-3">
-          No readable mission contract on this network — scored on
-          transactions and balance.
+        <p className="text-[11px] text-[var(--text-faint)] mt-2">
+          No readable DGDreams mission contract on this network.
         </p>
       )}
 
@@ -725,9 +751,23 @@ function NetworkCard({
           {score.parts.map((part) => (
             <ScoreBar key={part.id} part={part} />
           ))}
+          {activity.historyCapped && activity.historyTxCount !== null && (
+            <p className="text-[11px] text-[var(--text-faint)]">
+              History based on latest{" "}
+              {activity.historyTxCount.toLocaleString()} transactions —
+              active days, age and diversity are lower bounds.
+            </p>
+          )}
+          {!score.historyReadable && (
+            <p className="text-[11px] text-[var(--text-faint)]">
+              No keyless explorer history on this network — scored on
+              transaction volume and balance, rescaled to 100.
+            </p>
+          )}
           {activity.totalPoints !== null && (
             <p className="text-[11px] text-[var(--text-faint)]">
-              Lifetime DGDreams points: {activity.totalPoints.toLocaleString()}
+              Lifetime DGDreams points (info only):{" "}
+              {activity.totalPoints.toLocaleString()}
             </p>
           )}
         </div>
@@ -790,26 +830,33 @@ function HowItWorks() {
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3 mt-3 text-[12px] text-[var(--text-tertiary)] leading-relaxed">
         <p>
           <strong className="text-[var(--text-secondary)]">Per network (0–100):</strong>{" "}
-          transaction volume 30 (log-scaled, saturates at 1,000), lifetime
-          DGDreams missions 25 (saturates at 90), streak 20 (saturates at 30
-          days), today&apos;s missions 15, and a funded balance 10. Tiers run
-          New → Casual → Active → Regular → Power user.
+          transaction volume 35 (log-scaled, saturates at 1,000), active
+          days 30 (distinct days with transactions, saturates at 50),
+          wallet age 15 (days since the first transaction, saturates at
+          365), contract diversity 10 (distinct counterparties, saturates
+          at 25), and a funded balance 10. Tiers run New → Casual → Active
+          → Regular → Power user.
         </p>
         <p>
           <strong className="text-[var(--text-secondary)]">Overall (0–100):</strong>{" "}
-          network coverage 30, activity depth 30, best streak 20, and
-          today&apos;s missions across every readable network 20.
+          network coverage 30, activity depth 30, best network 20, and
+          active-days breadth 20. DGDreams missions and streaks are shown
+          for information only — they do not count toward the score.
         </p>
         <p>
-          Networks without a readable mission contract (for example
-          GenLayer) are scored on what can be measured and rescaled — they
-          are never punished for data that does not exist. A network whose
-          RPC does not answer is excluded and can be retried.
+          History comes from public explorer APIs, read live in your
+          browser and bounded to the latest few hundred transactions, so
+          active days and diversity are lower bounds on very active
+          wallets. Networks whose explorer needs an API key (for example
+          BNB Chain, X Layer, GenLayer) are scored on transaction volume
+          and balance, rescaled — never punished for data that cannot be
+          read. A network whose RPC does not answer is excluded and can
+          be retried.
         </p>
         <p>
-          Everything is read live from public RPCs in your browser. The
-          score is a snapshot of on-chain activity, not a reward or an
-          eligibility decision.
+          Everything is read live from public RPCs and explorers in your
+          browser. The score is a snapshot of real on-chain activity, not
+          a reward or an eligibility decision.
         </p>
       </div>
     </section>

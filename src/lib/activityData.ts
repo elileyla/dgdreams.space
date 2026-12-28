@@ -4,8 +4,12 @@
  * EVM networks are read with batched JSON-RPC (balance + nonce + NikBase
  * getUserData/getFlags in one POST) against the public RPCs already in
  * config/chains.ts, with endpoint failover and an 8s timeout per attempt.
- * Chains are checked through a small concurrency pool so 22 networks do
- * not stampede a weak machine or the public endpoints.
+ * Transaction history (active days / wallet age / contract diversity —
+ * the scored signals) comes from keyless explorer APIs in parallel;
+ * see the Explorer history section below. DGDreams streak/mission reads
+ * are display-only and never scored. Chains are checked through a
+ * small concurrency pool so 22 networks do not stampede a weak machine
+ * or the public endpoints.
  *
  * Non-EVM reads avoid wallet libraries on initial load:
  * - Solana: plain JSON-RPC for balance/tx count; the streak PDA read is
@@ -49,6 +53,241 @@ function describeError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
   if (/abort/i.test(msg)) return "RPC timed out";
   return msg.slice(0, 140) || "RPC request failed";
+}
+
+
+/* ──────────────────────── Explorer history ───────────────────────
+ * Active days / wallet age / contract diversity need transaction
+ * history, which plain RPC cannot give. Sources are keyless explorer
+ * APIs read client-side (CORS-open):
+ * - Blockscout API v2 (`/api/v2/addresses/{addr}/transactions`,
+ *   50/page, next_page_params cursor) on each chain's Blockscout
+ *   instance. Bounded to 5 pages = latest 250 transactions.
+ * - Etherscan-style `txlist` where a keyless instance exists:
+ *   Routescan for Ethereum, the l2scan API for DogeOS.
+ * Networks with only key-gated explorers (BNB/opBNB BscScan, X Layer
+ * OKLink) or a custom explorer (GenLayer) get no history: those score
+ * components drop out and the rest rescale (see activityScore.ts).
+ * A failed/blocked history read degrades the same way — it never
+ * fails the card.
+ */
+
+const HISTORY_PAGE_LIMIT = 5;
+const HISTORY_TX_LIMIT = 250;
+
+interface HistoryMetrics {
+  activeDays: number;
+  walletAgeDays: number | null;
+  contractDiversity: number | null;
+  historyTxCount: number;
+  historyCapped: boolean;
+}
+
+interface HistoryTx {
+  /** unix seconds */
+  ts: number;
+  /** the other side of the tx (lowercased), if known */
+  counterparty: string | null;
+}
+
+function metricsFromHistory(
+  txs: HistoryTx[],
+  capped: boolean,
+  firstTxTs?: number | null,
+  diversityReadable = true,
+): HistoryMetrics {
+  const valid = txs.filter((t) => Number.isFinite(t.ts) && t.ts > 0);
+  if (valid.length === 0) {
+    return {
+      activeDays: 0,
+      walletAgeDays: null,
+      contractDiversity: diversityReadable ? 0 : null,
+      historyTxCount: 0,
+      historyCapped: false,
+    };
+  }
+  const days = new Set(valid.map((t) => Math.floor(t.ts / 86_400)));
+  const oldest =
+    firstTxTs && firstTxTs > 0
+      ? firstTxTs
+      : Math.min(...valid.map((t) => t.ts));
+  const counterparties = new Set(
+    valid.map((t) => t.counterparty).filter(Boolean),
+  );
+  return {
+    activeDays: days.size,
+    walletAgeDays: Math.max(
+      0,
+      Math.floor((Date.now() / 1000 - oldest) / 86_400),
+    ),
+    contractDiversity: diversityReadable ? counterparties.size : null,
+    historyTxCount: valid.length,
+    historyCapped: capped,
+  };
+}
+
+function applyHistory(
+  activity: NetworkActivity,
+  history: HistoryMetrics | null,
+): void {
+  if (!history) return;
+  // Explorer says "no transactions" but the nonce disagrees: the
+  // indexer is behind or the address is unknown to it — treat history
+  // as unreadable rather than scoring real activity as zero.
+  if (history.historyTxCount === 0 && (activity.txCount ?? 0) > 0) return;
+  activity.activeDays = history.activeDays;
+  activity.walletAgeDays = history.walletAgeDays;
+  activity.contractDiversity = history.contractDiversity;
+  activity.historyTxCount = history.historyTxCount;
+  activity.historyCapped = history.historyCapped;
+}
+
+/** Blockscout instance base URL per chain id (API v2, keyless). */
+const BLOCKSCOUT_BASES: Record<number, string> = {
+  8453: "https://base.blockscout.com",
+  999: "https://hyperscan.xyz",
+  130: "https://unichain.blockscout.com",
+  4217: "https://tempo.blockscout.com",
+  4663: "https://robinhoodchain.blockscout.com",
+  57073: "https://explorer.inkonchain.com",
+  5042: "https://arc-scan.org",
+  42161: "https://arbitrum.blockscout.com",
+  10: "https://optimism.blockscout.com",
+  1868: "https://soneium.blockscout.com",
+  1440000: "https://explorer.xrplevm.org",
+  99901: "https://elysium.kinetiq.xyz/explorer",
+  91342: "https://sepolia.giwa.io",
+  4441: "https://explorer.testnet.liteforge.zeeve.net",
+  1913: "https://testnet-explorer.simplechain.com",
+  450815: "https://explorer-testnet.maroo.io",
+};
+
+/** Keyless Etherscan-style txlist API base per chain id. */
+const ETHERSCAN_STYLE_BASES: Record<number, string> = {
+  1: "https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api",
+  6281971: "https://dogeos-testnet.l2scan.co/api",
+};
+
+interface BlockscoutTx {
+  timestamp?: string;
+  from?: { hash?: string } | null;
+  to?: { hash?: string } | null;
+}
+
+async function fetchBlockscoutHistory(
+  base: string,
+  address: string,
+): Promise<HistoryMetrics | null> {
+  const self = address.toLowerCase();
+  const txs: HistoryTx[] = [];
+  let params: Record<string, unknown> | null = null;
+  let capped = false;
+
+  for (let page = 0; page < HISTORY_PAGE_LIMIT; page++) {
+    const query = params
+      ? `?${new URLSearchParams(
+          Object.entries(params).map(([k, v]) => [k, String(v)]),
+        ).toString()}`
+      : "";
+    const res = await fetchWithTimeout(
+      `${base}/api/v2/addresses/${address}/transactions${query}`,
+      { headers: { accept: "application/json" } },
+    );
+    if (!res.ok) return page === 0 ? null : metricsFromHistory(txs, true);
+    const json = (await res.json()) as {
+      items?: BlockscoutTx[];
+      next_page_params?: Record<string, unknown> | null;
+    };
+    if (!Array.isArray(json.items)) return null;
+    for (const item of json.items) {
+      const from = item.from?.hash?.toLowerCase() ?? null;
+      const to = item.to?.hash?.toLowerCase() ?? null;
+      txs.push({
+        ts: item.timestamp ? Date.parse(item.timestamp) / 1000 : NaN,
+        counterparty: from === self ? to : from,
+      });
+    }
+    params = json.next_page_params ?? null;
+    if (!params) break;
+    if (page === HISTORY_PAGE_LIMIT - 1) capped = true;
+  }
+  return metricsFromHistory(txs, capped);
+}
+
+interface EtherscanStyleTx {
+  timeStamp?: string;
+  from?: string;
+  to?: string;
+}
+
+async function fetchEtherscanStyleHistory(
+  base: string,
+  address: string,
+): Promise<HistoryMetrics | null> {
+  const self = address.toLowerCase();
+  const url = (sort: string, offset: number) =>
+    `${base}?module=account&action=txlist&address=${address}` +
+    `&page=1&offset=${offset}&sort=${sort}`;
+  const [descRes, ascRes] = await Promise.all([
+    fetchWithTimeout(url("desc", HISTORY_TX_LIMIT), {
+      headers: { accept: "application/json" },
+    }),
+    // Oldest transaction separately, so wallet age stays exact even
+    // when the recent-history window is capped.
+    fetchWithTimeout(url("asc", 1), {
+      headers: { accept: "application/json" },
+    }).catch(() => null),
+  ]);
+  if (!descRes.ok) return null;
+  const desc = (await descRes.json()) as {
+    status?: string;
+    message?: string;
+    result?: EtherscanStyleTx[] | string;
+  };
+  if (!Array.isArray(desc.result)) {
+    // "No transactions found" is a real empty history, not a failure.
+    if (/no transactions/i.test(desc.message ?? "")) {
+      return metricsFromHistory([], false);
+    }
+    return null;
+  }
+  const txs: HistoryTx[] = desc.result.map((tx) => {
+    const from = tx.from?.toLowerCase() ?? null;
+    const to = tx.to?.toLowerCase() || null;
+    return {
+      ts: Number(tx.timeStamp),
+      counterparty: from === self ? to : from,
+    };
+  });
+  let firstTxTs: number | null = null;
+  if (ascRes?.ok) {
+    const asc = (await ascRes.json()) as { result?: EtherscanStyleTx[] };
+    if (Array.isArray(asc.result) && asc.result[0]) {
+      firstTxTs = Number(asc.result[0].timeStamp) || null;
+    }
+  }
+  return metricsFromHistory(
+    txs,
+    txs.length >= HISTORY_TX_LIMIT,
+    firstTxTs,
+  );
+}
+
+async function fetchEvmHistory(
+  network: NetworkConfig,
+  address: string,
+): Promise<HistoryMetrics | null> {
+  try {
+    const blockscout = BLOCKSCOUT_BASES[network.id];
+    if (blockscout) return await fetchBlockscoutHistory(blockscout, address);
+    const etherscanStyle = ETHERSCAN_STYLE_BASES[network.id];
+    if (etherscanStyle) {
+      return await fetchEtherscanStyleHistory(etherscanStyle, address);
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 /* ───────────────────────────── EVM ───────────────────────────── */
@@ -142,11 +381,19 @@ async function fetchEvmNetwork(
     status: "ok",
     txCount: null,
     balance: null,
+    activeDays: null,
+    walletAgeDays: null,
+    contractDiversity: null,
+    historyTxCount: null,
     streakDays: null,
     missionsTotal: null,
     totalPoints: null,
     today: null,
   };
+
+  // Explorer history runs in parallel with the RPC reads; it is
+  // best-effort and resolves to null where no keyless API exists.
+  const historyPromise = fetchEvmHistory(network, address);
 
   const contract = network.nikBaseContract;
   const calls: { method: string; params: unknown[] }[] = [
@@ -224,6 +471,7 @@ async function fetchEvmNetwork(
           gn: flagWords[3] !== 0n,
         };
       }
+      applyHistory(activity, await historyPromise);
       return activity;
     } catch (err) {
       lastError = err;
@@ -288,6 +536,10 @@ const SOLANA_BASE: NetworkActivity = {
   status: "ok",
   txCount: null,
   balance: null,
+  activeDays: null,
+  walletAgeDays: null,
+  contractDiversity: null,
+  historyTxCount: null,
   streakDays: null,
   missionsTotal: null,
   totalPoints: null,
@@ -330,10 +582,10 @@ export async function fetchSolanaActivity(
   try {
     const [balance, signatures] = await Promise.all([
       solanaRpc<{ value: number }>("getBalance", [address]),
-      solanaRpc<unknown[]>("getSignaturesForAddress", [
-        address,
-        { limit: 1000 },
-      ]),
+      solanaRpc<{ blockTime?: number | null }[]>(
+        "getSignaturesForAddress",
+        [address, { limit: 1000 }],
+      ),
     ]);
 
     const activity: NetworkActivity = {
@@ -342,6 +594,20 @@ export async function fetchSolanaActivity(
       txCount: signatures.length,
       txCapped: signatures.length >= 1000,
     };
+    // Active days + age from signature blockTimes. Counterparty
+    // diversity is not in signature data, so that component rescales.
+    applyHistory(
+      activity,
+      metricsFromHistory(
+        signatures.map((sig) => ({
+          ts: sig.blockTime ?? NaN,
+          counterparty: null,
+        })),
+        signatures.length >= 1000,
+        null,
+        false,
+      ),
+    );
 
     // Streak PDA via the existing lazy Solana chunk — imported only now,
     // when a Solana address is actually being checked.
@@ -395,6 +661,10 @@ const SUI_BASE: NetworkActivity = {
   status: "ok",
   txCount: null,
   balance: null,
+  activeDays: null,
+  walletAgeDays: null,
+  contractDiversity: null,
+  historyTxCount: null,
   streakDays: null,
   missionsTotal: null,
   totalPoints: null,
@@ -402,6 +672,15 @@ const SUI_BASE: NetworkActivity = {
 };
 
 const SUI_GRAPHQL = "https://graphql.mainnet.sui.io/graphql";
+
+interface SuiTxNode {
+  digest?: string;
+  effects?: { timestamp?: string } | null;
+}
+interface SuiTxPage {
+  pageInfo?: { hasPreviousPage?: boolean; startCursor?: string | null };
+  nodes?: SuiTxNode[];
+}
 
 export async function fetchSuiActivity(
   address: string,
@@ -414,9 +693,12 @@ export async function fetchSuiActivity(
           nodes{ contents{ json } }
         }
       }
-      transactions(first:100, filter:{affectedAddress:$a}){
-        pageInfo{ hasNextPage }
-        nodes{ digest }
+      transactions(last:50, filter:{affectedAddress:$a}){
+        pageInfo{ hasPreviousPage startCursor }
+        nodes{ digest effects{ timestamp } }
+      }
+      oldest: transactions(first:1, filter:{affectedAddress:$a}){
+        nodes{ effects{ timestamp } }
       }
     }`;
     const res = await fetchWithTimeout(SUI_GRAPHQL, {
@@ -433,10 +715,8 @@ export async function fetchSuiActivity(
             nodes?: { contents?: { json?: Record<string, unknown> } }[];
           };
         };
-        transactions?: {
-          pageInfo?: { hasNextPage?: boolean };
-          nodes?: unknown[];
-        };
+        transactions?: SuiTxPage;
+        oldest?: { nodes?: SuiTxNode[] };
       };
       errors?: { message?: string }[];
     };
@@ -445,6 +725,9 @@ export async function fetchSuiActivity(
     }
 
     const txNodes = json.data?.transactions?.nodes ?? [];
+    const txCapped = Boolean(
+      json.data?.transactions?.pageInfo?.hasPreviousPage,
+    );
     const activity: NetworkActivity = {
       ...SUI_BASE,
       balance:
@@ -452,12 +735,78 @@ export async function fetchSuiActivity(
           ? Number(json.data.address.balance.totalBalance) / 1e9
           : null,
       txCount: txNodes.length,
-      txCapped: Boolean(json.data?.transactions?.pageInfo?.hasNextPage),
+      txCapped,
       streakDays: 0,
       missionsTotal: 0,
       totalPoints: 0,
       today: { checkIn: false, gm: false, gn: false },
     };
+
+    // History: page backwards through the latest 250 transactions for
+    // active days; the separate oldest-tx read keeps wallet age exact.
+    // Counterparty diversity is not exposed per-tx here, so it rescales.
+    try {
+      const historyTxs: HistoryTx[] = txNodes.map((n) => ({
+        ts: n.effects?.timestamp
+          ? Date.parse(n.effects.timestamp) / 1000
+          : NaN,
+        counterparty: null,
+      }));
+      let cursor = json.data?.transactions?.pageInfo?.startCursor;
+      let hasPrevious = txCapped;
+      for (
+        let page = 1;
+        page < HISTORY_PAGE_LIMIT && hasPrevious && cursor;
+        page++
+      ) {
+        const pageRes = await fetchWithTimeout(SUI_GRAPHQL, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            query: `query($a:SuiAddress!,$c:String!){
+              transactions(last:50, before:$c, filter:{affectedAddress:$a}){
+                pageInfo{ hasPreviousPage startCursor }
+                nodes{ effects{ timestamp } }
+              }
+            }`,
+            variables: { a: address, c: cursor },
+          }),
+        });
+        if (!pageRes.ok) break;
+        const pageJson = (await pageRes.json()) as {
+          data?: { transactions?: SuiTxPage };
+        };
+        const pageData = pageJson.data?.transactions;
+        for (const n of pageData?.nodes ?? []) {
+          historyTxs.push({
+            ts: n.effects?.timestamp
+              ? Date.parse(n.effects.timestamp) / 1000
+              : NaN,
+            counterparty: null,
+          });
+        }
+        hasPrevious = Boolean(pageData?.pageInfo?.hasPreviousPage);
+        cursor = pageData?.pageInfo?.startCursor;
+      }
+      const oldestTs = json.data?.oldest?.nodes?.[0]?.effects?.timestamp;
+      applyHistory(
+        activity,
+        metricsFromHistory(
+          historyTxs,
+          hasPrevious,
+          oldestTs ? Date.parse(oldestTs) / 1000 : null,
+          false,
+        ),
+      );
+      // txCount was only the first page; the history window is a
+      // better lower bound once we have paged further.
+      if ((activity.historyTxCount ?? 0) > txNodes.length) {
+        activity.txCount = activity.historyTxCount;
+        activity.txCapped = hasPrevious;
+      }
+    } catch {
+      /* history unreadable — tx/balance score still stands */
+    }
 
     // A wallet may own several Streak objects; score the strongest one
     // (most points), matching the dashboard card's choice.
@@ -505,11 +854,21 @@ const TON_BASE: NetworkActivity = {
   status: "ok",
   txCount: null,
   balance: null,
+  activeDays: null,
+  walletAgeDays: null,
+  contractDiversity: null,
+  historyTxCount: null,
   streakDays: null,
   missionsTotal: null,
   totalPoints: null,
   today: null,
 };
+
+interface TonTx {
+  utime?: number;
+  in_msg?: { source?: string } | null;
+  out_msgs?: { destination?: string }[] | null;
+}
 
 export async function fetchTonActivity(
   address: string,
@@ -538,7 +897,7 @@ export async function fetchTonActivity(
     }
     const txJson = (await txRes.json()) as {
       ok?: boolean;
-      result?: unknown[];
+      result?: TonTx[];
     };
     const txs = txJson.ok && Array.isArray(txJson.result) ? txJson.result : [];
 
@@ -548,6 +907,21 @@ export async function fetchTonActivity(
       txCount: txs.length,
       txCapped: txs.length >= 100,
     };
+    // Active days / age / counterparty diversity from the same
+    // toncenter transaction window (latest 100).
+    applyHistory(
+      activity,
+      metricsFromHistory(
+        txs.map((tx) => ({
+          ts: tx.utime ?? NaN,
+          counterparty:
+            tx.out_msgs?.find((m) => m.destination)?.destination ??
+            tx.in_msg?.source ??
+            null,
+        })),
+        txs.length >= 100,
+      ),
+    );
 
     // Streak contract read via the existing lazy TON chunk, on demand.
     try {
