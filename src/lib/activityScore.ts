@@ -11,14 +11,16 @@
  * streaks and today's flags are shown on the cards as information only
  * and contribute NOTHING to the score.
  *
- * Per-network score (0–100), five components:
- *   Transaction volume   35  log-scaled tx count, saturates at 5,000
- *   Active days          30  distinct UTC days with transactions in the
+ * Per-network score (0–100), six components:
+ *   Transaction volume   30  log-scaled tx count, saturates at 5,000
+ *   Active days          25  distinct UTC days with transactions in the
  *                            fetched history, sqrt-scaled, saturates at 100
  *   Wallet age           15  days since the first transaction,
  *                            sqrt-scaled, saturates at 730
  *   Contract diversity   10  distinct counterparties interacted with,
  *                            log-scaled, saturates at 50
+ *   Fees paid            10  USD value of network fees paid in the
+ *                            fetched history, log-scaled, saturates $1,000
  *   Funded               10  native balance above zero
  *
  * Active days / age / diversity come from explorer transaction history
@@ -27,7 +29,7 @@
  * component earns a neutral 30% of its max instead of being dropped
  * and rescaled — rescaling let the least-readable networks reach
  * Power user on tx count + dust alone. Neutral 30% caps such a
- * network near 62 (Regular): missing data neither punishes like a
+ * network near 58 (below Regular): missing data neither punishes like a
  * zero nor rewards like proof. Inactive wallets earn 0, not neutral.
  * History is fetched bounded (latest ~1,000 txs; Solana 5,000
  * signatures), so on a very active wallet active-days/diversity are
@@ -80,6 +82,11 @@ export interface NetworkActivity {
   contractDiversity: number | null;
   /** transactions the history metrics are based on; null if no history */
   historyTxCount: number | null;
+  /** USD value of network fees paid in the fetched history window
+   *  (lower bound when historyCapped); null when unreadable */
+  feesPaidUsd: number | null;
+  /** why fees are unreadable (testnet token, no price, no history…) */
+  feesUnavailableReason?: string;
   /** true when older history exists beyond the fetched window */
   historyCapped?: boolean;
   /* DGDreams info only — displayed, never scored. */
@@ -145,6 +152,15 @@ const logScale = (value: number, saturation: number) =>
 const sqrtScale = (value: number, saturation: number) =>
   Math.sqrt(Math.min(1, Math.max(0, value) / saturation));
 
+/** $X.XX with thousands separators; sub-cent fees keep 4 decimals. */
+export function formatFeesUsd(usd: number): string {
+  if (usd > 0 && usd < 0.01) return `$${usd.toFixed(4)}`;
+  return `$${usd.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
 export function scoreNetwork(a: NetworkActivity): NetworkScore {
   const todayDone = a.today
     ? Number(a.today.checkIn) + Number(a.today.gm) + Number(a.today.gn)
@@ -157,8 +173,8 @@ export function scoreNetwork(a: NetworkActivity): NetworkScore {
     {
       id: "tx",
       label: "Transaction volume",
-      earned: a.txCount === null ? null : 35 * logScale(a.txCount, 5000),
-      max: 35,
+      earned: a.txCount === null ? null : 30 * logScale(a.txCount, 5000),
+      max: 30,
       detail:
         a.txCount === null
           ? "not readable"
@@ -168,8 +184,8 @@ export function scoreNetwork(a: NetworkActivity): NetworkScore {
       id: "activeDays",
       label: "Active days",
       earned:
-        a.activeDays === null ? null : 30 * sqrtScale(a.activeDays, 100),
-      max: 30,
+        a.activeDays === null ? null : 25 * sqrtScale(a.activeDays, 100),
+      max: 25,
       detail:
         a.activeDays === null
           ? "no keyless explorer history"
@@ -202,6 +218,17 @@ export function scoreNetwork(a: NetworkActivity): NetworkScore {
         a.contractDiversity === null
           ? "not readable on this network"
           : `${a.contractDiversity} distinct counterpart${a.contractDiversity === 1 ? "y" : "ies"}${historySuffix}`,
+    },
+    {
+      id: "fees",
+      label: "Fees paid",
+      earned:
+        a.feesPaidUsd === null ? null : 10 * logScale(a.feesPaidUsd, 1000),
+      max: 10,
+      detail:
+        a.feesPaidUsd === null
+          ? (a.feesUnavailableReason ?? "not readable on this network")
+          : `${formatFeesUsd(a.feesPaidUsd)}${a.historyCapped ? "+" : ""} in network fees${historySuffix}`,
     },
     {
       id: "funded",

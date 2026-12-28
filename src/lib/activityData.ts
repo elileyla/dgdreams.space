@@ -4,8 +4,10 @@
  * EVM networks are read with batched JSON-RPC (balance + nonce + NikBase
  * getUserData/getFlags in one POST) against the public RPCs already in
  * config/chains.ts, with endpoint failover and an 8s timeout per attempt.
- * Transaction history (active days / wallet age / contract diversity —
- * the scored signals) comes from keyless explorer APIs in parallel;
+ * Transaction history (active days / wallet age / contract diversity /
+ * fees paid — the scored signals) comes from keyless explorer APIs in
+ * parallel; native-token USD prices for the fees component come from
+ * DefiLlama's keyless coins API (one batched request per check);
  * see the Explorer history section below. DGDreams streak/mission reads
  * are display-only and never scored. Chains are checked through a
  * small concurrency pool so 22 networks do not stampede a weak machine
@@ -82,6 +84,10 @@ const HISTORY_PAGE_LIMIT = 20;
 const HISTORY_TX_LIMIT = 1000;
 
 interface HistoryMetrics {
+  /** sum of fees paid, in the native token's smallest unit (wei / mist /
+   *  nanotons), outgoing txs only where the sender pays; null when any
+   *  outgoing tx lacked fee data (never guess a partial sum as exact) */
+  feesNative: bigint | null;
   activeDays: number;
   walletAgeDays: number | null;
   /** true when walletAgeDays comes from the exact first transaction */
@@ -94,6 +100,9 @@ interface HistoryMetrics {
 interface HistoryTx {
   /** unix seconds */
   ts: number;
+  /** fee paid by this wallet for this tx, smallest native unit;
+   *  undefined = not an outgoing/fee-paying tx, null = fee unknown */
+  feeNative?: bigint | null;
   /** the other side(s) of the tx (lowercased), if known */
   counterparty: string | null;
   counterparties?: string[];
@@ -106,8 +115,12 @@ function metricsFromHistory(
   diversityReadable = true,
 ): HistoryMetrics {
   const valid = txs.filter((t) => Number.isFinite(t.ts) && t.ts > 0);
+  const feesNative = valid.some((t) => t.feeNative === null)
+    ? null
+    : valid.reduce((sum, t) => sum + (t.feeNative ?? 0n), 0n);
   if (valid.length === 0) {
     return {
+      feesNative: 0n,
       activeDays: 0,
       walletAgeDays: null,
       walletAgeExact: false,
@@ -127,6 +140,7 @@ function metricsFromHistory(
     for (const c of t.counterparties ?? []) counterparties.add(c);
   }
   return {
+    feesNative,
     activeDays: days.size,
     walletAgeDays: Math.max(
       0,
@@ -139,6 +153,112 @@ function metricsFromHistory(
     historyTxCount: valid.length,
     historyCapped: capped,
   };
+}
+
+/* ─────────────────────── Native-token prices ─────────────────────
+ * Fees are summed in the native token, then valued in USD at today's
+ * price (historical prices per tx would need an indexer; today's price
+ * is the honest, reproducible approximation and is labeled as such).
+ * One batched DefiLlama request covers every network, cached briefly
+ * so retries/re-checks do not refetch. Any failure → fees unreadable
+ * → neutral 30%, never a broken card.
+ */
+
+const PRICE_CACHE_MS = 60_000;
+let priceCache: { at: number; prices: Promise<Map<string, number>> } | null =
+  null;
+
+/** CoinGecko id per EVM chain id; absent = no USD price (Tempo TMP,
+ *  testnet tokens) → fees component is neutral there. */
+const EVM_PRICE_IDS: Record<number, string> = {
+  1: "ethereum",
+  8453: "ethereum",
+  130: "ethereum",
+  4663: "ethereum",
+  57073: "ethereum",
+  42161: "ethereum",
+  10: "ethereum",
+  1868: "ethereum",
+  999: "hyperliquid",
+  99901: "hyperliquid",
+  1440000: "ripple",
+  5042: "usd-coin",
+  56: "binancecoin",
+  204: "binancecoin",
+  196: "okb",
+};
+
+const ALL_PRICE_IDS = [
+  ...new Set([...Object.values(EVM_PRICE_IDS), "sui", "the-open-network"]),
+];
+
+function fetchNativePrices(): Promise<Map<string, number>> {
+  if (priceCache && Date.now() - priceCache.at < PRICE_CACHE_MS) {
+    return priceCache.prices;
+  }
+  const prices = (async () => {
+    const map = new Map<string, number>();
+    try {
+      const ids = ALL_PRICE_IDS.map((id) => `coingecko:${id}`).join(",");
+      const res = await fetchWithTimeout(
+        `https://coins.llama.fi/prices/current/${ids}`,
+        { headers: { accept: "application/json" } },
+      );
+      if (!res.ok) return map;
+      const json = (await res.json()) as {
+        coins?: Record<string, { price?: number }>;
+      };
+      for (const [key, coin] of Object.entries(json.coins ?? {})) {
+        if (typeof coin.price === "number" && coin.price > 0) {
+          map.set(key.replace(/^coingecko:/, ""), coin.price);
+        }
+      }
+    } catch {
+      /* price API down — fees degrade to neutral */
+    }
+    return map;
+  })();
+  priceCache = { at: Date.now(), prices };
+  return prices;
+}
+
+interface FeeConversion {
+  /** CoinGecko id of the native token; null = no USD value (testnet) */
+  priceId: string | null;
+  decimals: number;
+  /** label shown when fees cannot be valued */
+  unavailableReason: string;
+}
+
+async function applyFees(
+  activity: NetworkActivity,
+  history: HistoryMetrics,
+  conversion: FeeConversion,
+): Promise<void> {
+  if (history.feesNative === null) {
+    activity.feesUnavailableReason = "fee data incomplete on this explorer";
+    return;
+  }
+  if (!conversion.priceId) {
+    activity.feesUnavailableReason = conversion.unavailableReason;
+    return;
+  }
+  if (history.feesNative === 0n) {
+    activity.feesPaidUsd = 0;
+    return;
+  }
+  const price = (await fetchNativePrices()).get(conversion.priceId);
+  if (price === undefined) {
+    activity.feesUnavailableReason = "native-token price unavailable";
+    return;
+  }
+  // BigInt sum converted once at the end: whole units via integer
+  // division, remainder as a fraction, so large wei sums stay exact.
+  const unit = 10n ** BigInt(conversion.decimals);
+  const whole = history.feesNative / unit;
+  const remainder = history.feesNative % unit;
+  activity.feesPaidUsd =
+    (Number(whole) + Number(remainder) / Number(unit)) * price;
 }
 
 function applyHistory(
@@ -189,6 +309,20 @@ interface BlockscoutTx {
   timestamp?: string;
   from?: { hash?: string } | null;
   to?: { hash?: string } | null;
+  /** explorer's total fee in wei (verified = gas_used × gas_price);
+   *  on some L2s this may exclude the L1 data fee */
+  fee?: { type?: string; value?: string } | null;
+  gas_used?: string;
+  gas_price?: string;
+}
+
+function bigintOrNull(value: string | undefined): bigint | null {
+  if (value === undefined || value === "") return null;
+  try {
+    return BigInt(value);
+  } catch {
+    return null;
+  }
 }
 
 async function fetchBlockscoutFirstTxTs(
@@ -251,9 +385,21 @@ async function fetchBlockscoutHistory(
       const from = item.from?.hash?.toLowerCase() ?? null;
       const to = item.to?.hash?.toLowerCase() ?? null;
       const other = from === self ? to : from;
+      // Sender pays the fee; incoming txs cost this wallet nothing.
+      let feeNative: bigint | null | undefined;
+      if (from === self) {
+        feeNative = bigintOrNull(item.fee?.value);
+        if (feeNative === null) {
+          const gasUsed = bigintOrNull(item.gas_used);
+          const gasPrice = bigintOrNull(item.gas_price);
+          feeNative =
+            gasUsed !== null && gasPrice !== null ? gasUsed * gasPrice : null;
+        }
+      }
       txs.push({
         ts: item.timestamp ? Date.parse(item.timestamp) / 1000 : NaN,
         counterparty: other === self ? null : other,
+        feeNative,
       });
     }
     params = json.next_page_params ?? null;
@@ -267,6 +413,8 @@ interface EtherscanStyleTx {
   timeStamp?: string;
   from?: string;
   to?: string;
+  gasUsed?: string;
+  gasPrice?: string;
 }
 
 async function fetchEtherscanStyleHistory(
@@ -317,9 +465,17 @@ async function fetchEtherscanStyleHistory(
       const from = tx.from?.toLowerCase() ?? null;
       const to = tx.to?.toLowerCase() || null;
       const other = from === self ? to : from;
+      let feeNative: bigint | null | undefined;
+      if (from === self) {
+        const gasUsed = bigintOrNull(tx.gasUsed);
+        const gasPrice = bigintOrNull(tx.gasPrice);
+        feeNative =
+          gasUsed !== null && gasPrice !== null ? gasUsed * gasPrice : null;
+      }
       return {
         ts: Number(tx.timeStamp),
         counterparty: other === self ? null : other,
+        feeNative,
       };
     });
   let firstTxTs: number | null = null;
@@ -450,6 +606,7 @@ async function fetchEvmNetwork(
     walletAgeDays: null,
     contractDiversity: null,
     historyTxCount: null,
+    feesPaidUsd: null,
     streakDays: null,
     missionsTotal: null,
     totalPoints: null,
@@ -536,7 +693,22 @@ async function fetchEvmNetwork(
           gn: flagWords[3] !== 0n,
         };
       }
-      applyHistory(activity, await historyPromise);
+      const history = await historyPromise;
+      applyHistory(activity, history);
+      if (history && activity.historyTxCount !== null) {
+        await applyFees(activity, history, {
+          priceId: network.isTestnet
+            ? null
+            : (EVM_PRICE_IDS[network.id] ?? null),
+          decimals: network.nativeCurrency.decimals,
+          unavailableReason: network.isTestnet
+            ? "testnet token has no dollar value"
+            : "no USD price for the native token",
+        });
+      }
+      if (activity.feesPaidUsd === null && !activity.feesUnavailableReason) {
+        activity.feesUnavailableReason = "no keyless explorer history";
+      }
       // Nonce counts outgoing only; explorer history also sees
       // incoming. The larger figure is the truer transaction volume.
       if (
@@ -614,6 +786,7 @@ const SOLANA_BASE: NetworkActivity = {
   walletAgeDays: null,
   contractDiversity: null,
   historyTxCount: null,
+  feesPaidUsd: null,
   streakDays: null,
   missionsTotal: null,
   totalPoints: null,
@@ -696,6 +869,9 @@ export async function fetchSolanaActivity(
       txCount: successful.length,
       txCapped: sigCapped,
     };
+    // Fees are not in signature data and reading every transaction
+    // would be far too heavy, so that component is neutral on Solana.
+    activity.feesUnavailableReason = "not readable on Solana";
     // Active days + age from signature blockTimes. Counterparty
     // diversity is not in signature data, so that component is neutral.
     applyHistory(
@@ -767,6 +943,7 @@ const SUI_BASE: NetworkActivity = {
   walletAgeDays: null,
   contractDiversity: null,
   historyTxCount: null,
+  feesPaidUsd: null,
   streakDays: null,
   missionsTotal: null,
   totalPoints: null,
@@ -777,7 +954,33 @@ const SUI_GRAPHQL = "https://graphql.mainnet.sui.io/graphql";
 
 interface SuiTxNode {
   digest?: string;
-  effects?: { timestamp?: string } | null;
+  sender?: { address?: string } | null;
+  effects?: {
+    timestamp?: string;
+    gasEffects?: {
+      gasSummary?: {
+        computationCost?: string | number;
+        storageCost?: string | number;
+        storageRebate?: string | number;
+      } | null;
+    } | null;
+  } | null;
+}
+
+/** Net gas paid by the sender, in MIST: computation + storage − rebate. */
+function suiFeeNative(node: SuiTxNode, self: string): bigint | null | undefined {
+  if (node.sender?.address?.toLowerCase() !== self) return undefined;
+  const gas = node.effects?.gasEffects?.gasSummary;
+  if (!gas) return null;
+  try {
+    const fee =
+      BigInt(gas.computationCost ?? 0) +
+      BigInt(gas.storageCost ?? 0) -
+      BigInt(gas.storageRebate ?? 0);
+    return fee > 0n ? fee : 0n;
+  } catch {
+    return null;
+  }
 }
 interface SuiTxPage {
   pageInfo?: { hasPreviousPage?: boolean; startCursor?: string | null };
@@ -797,7 +1000,7 @@ export async function fetchSuiActivity(
       }
       transactions(last:50, filter:{affectedAddress:$a}){
         pageInfo{ hasPreviousPage startCursor }
-        nodes{ digest effects{ timestamp } }
+        nodes{ digest sender{ address } effects{ timestamp gasEffects{ gasSummary{ computationCost storageCost storageRebate } } } }
       }
       oldest: transactions(first:1, filter:{affectedAddress:$a}){
         nodes{ effects{ timestamp } }
@@ -848,11 +1051,13 @@ export async function fetchSuiActivity(
     // active days; the separate oldest-tx read keeps wallet age exact.
     // Counterparty diversity is not exposed per-tx here, so it is neutral.
     try {
+      const self = address.toLowerCase();
       const historyTxs: HistoryTx[] = txNodes.map((n) => ({
         ts: n.effects?.timestamp
           ? Date.parse(n.effects.timestamp) / 1000
           : NaN,
         counterparty: null,
+        feeNative: suiFeeNative(n, self),
       }));
       let cursor = json.data?.transactions?.pageInfo?.startCursor;
       let hasPrevious = txCapped;
@@ -868,7 +1073,7 @@ export async function fetchSuiActivity(
             query: `query($a:SuiAddress!,$c:String!){
               transactions(last:50, before:$c, filter:{affectedAddress:$a}){
                 pageInfo{ hasPreviousPage startCursor }
-                nodes{ effects{ timestamp } }
+                nodes{ sender{ address } effects{ timestamp gasEffects{ gasSummary{ computationCost storageCost storageRebate } } } }
               }
             }`,
             variables: { a: address, c: cursor },
@@ -885,21 +1090,27 @@ export async function fetchSuiActivity(
               ? Date.parse(n.effects.timestamp) / 1000
               : NaN,
             counterparty: null,
+            feeNative: suiFeeNative(n, self),
           });
         }
         hasPrevious = Boolean(pageData?.pageInfo?.hasPreviousPage);
         cursor = pageData?.pageInfo?.startCursor;
       }
       const oldestTs = json.data?.oldest?.nodes?.[0]?.effects?.timestamp;
-      applyHistory(
-        activity,
-        metricsFromHistory(
-          historyTxs,
-          hasPrevious,
-          oldestTs ? Date.parse(oldestTs) / 1000 : null,
-          false,
-        ),
+      const history = metricsFromHistory(
+        historyTxs,
+        hasPrevious,
+        oldestTs ? Date.parse(oldestTs) / 1000 : null,
+        false,
       );
+      applyHistory(activity, history);
+      if (activity.historyTxCount !== null) {
+        await applyFees(activity, history, {
+          priceId: "sui",
+          decimals: 9,
+          unavailableReason: "native-token price unavailable",
+        });
+      }
       // txCount was only the first page; the history window is a
       // better lower bound once we have paged further.
       if ((activity.historyTxCount ?? 0) > txNodes.length) {
@@ -960,6 +1171,7 @@ const TON_BASE: NetworkActivity = {
   walletAgeDays: null,
   contractDiversity: null,
   historyTxCount: null,
+  feesPaidUsd: null,
   streakDays: null,
   missionsTotal: null,
   totalPoints: null,
@@ -968,6 +1180,9 @@ const TON_BASE: NetworkActivity = {
 
 interface TonTx {
   utime?: number;
+  /** total fee charged to this account, nanotons (storage + compute;
+   *  on TON the account pays for incoming txs too, unlike EVM) */
+  fee?: string;
   transaction_id?: { lt?: string; hash?: string } | null;
   in_msg?: { source?: string } | null;
   out_msgs?: { destination?: string }[] | null;
@@ -1061,22 +1276,28 @@ export async function fetchTonActivity(
       txCount: txs.length,
       txCapped,
     };
-    applyHistory(
-      activity,
-      metricsFromHistory(
-        txs.map((tx) => {
-          const destinations = (tx.out_msgs ?? [])
-            .map((m) => m.destination)
-            .filter((d): d is string => Boolean(d));
-          return {
-            ts: tx.utime ?? NaN,
-            counterparty: destinations[0] ?? tx.in_msg?.source ?? null,
-            counterparties: destinations,
-          };
-        }),
-        txCapped,
-      ),
+    const history = metricsFromHistory(
+      txs.map((tx) => {
+        const destinations = (tx.out_msgs ?? [])
+          .map((m) => m.destination)
+          .filter((d): d is string => Boolean(d));
+        return {
+          ts: tx.utime ?? NaN,
+          counterparty: destinations[0] ?? tx.in_msg?.source ?? null,
+          counterparties: destinations,
+          feeNative: bigintOrNull(tx.fee),
+        };
+      }),
+      txCapped,
     );
+    applyHistory(activity, history);
+    if (activity.historyTxCount !== null) {
+      await applyFees(activity, history, {
+        priceId: "the-open-network",
+        decimals: 9,
+        unavailableReason: "native-token price unavailable",
+      });
+    }
 
     // Streak contract read via the existing lazy TON chunk, on demand.
     try {

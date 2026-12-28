@@ -29,6 +29,7 @@ import {
 } from "@/lib/activityData";
 import {
   SCORE_TIERS,
+  formatFeesUsd,
   scoreNetwork,
   scoreOverall,
   type NetworkActivity,
@@ -707,7 +708,7 @@ function NetworkCard({
         />
       </div>
 
-      <dl className="grid grid-cols-3 gap-2 mt-3 text-center">
+      <dl className="grid grid-cols-4 gap-2 mt-3 text-center">
         <Stat
           label="Transactions"
           value={
@@ -730,6 +731,14 @@ function NetworkCard({
             activity.walletAgeDays === null
               ? "—"
               : `${formatAge(activity.walletAgeDays)}${activity.historyCapped && !activity.walletAgeExact ? "+" : ""}`
+          }
+        />
+        <Stat
+          label="Fees paid"
+          value={
+            activity.feesPaidUsd === null
+              ? "—"
+              : `${formatFeesUsd(activity.feesPaidUsd)}${activity.historyCapped ? "+" : ""}`
           }
         />
       </dl>
@@ -796,7 +805,7 @@ function NetworkCard({
             <p className="text-[11px] text-[var(--text-faint)]">
               History based on latest{" "}
               {activity.historyTxCount.toLocaleString()} transactions —
-              active days and diversity are lower bounds
+              active days, diversity and fees paid are lower bounds
               {activity.walletAgeExact
                 ? "; wallet age is from the exact first transaction."
                 : ", and so is wallet age."}
@@ -875,12 +884,14 @@ function HowItWorks() {
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3 mt-3 text-[12px] text-[var(--text-tertiary)] leading-relaxed">
         <p>
           <strong className="text-[var(--text-secondary)]">Per network (0–100):</strong>{" "}
-          transaction volume 35 (log-scaled, saturates at 5,000), active
-          days 30 (distinct days with transactions, saturates at 100),
+          transaction volume 30 (log-scaled, saturates at 5,000), active
+          days 25 (distinct days with transactions, saturates at 100),
           wallet age 15 (days since the first transaction, saturates at
           730), contract diversity 10 (distinct counterparties, saturates
-          at 50), and a funded balance 10. Tiers run New → Casual → Active
-          → Regular → Power user.
+          at 50), fees paid 10 (network fees in the fetched history,
+          valued in USD at today's native-token price, saturates at
+          $1,000), and a funded balance 10. Tiers run New → Casual →
+          Active → Regular → Power user.
         </p>
         <p>
           <strong className="text-[var(--text-secondary)]">Overall (0–100):</strong>{" "}
@@ -891,8 +902,10 @@ function HowItWorks() {
         <p>
           History comes from public explorer APIs, read live in your
           browser and bounded to the latest thousand transactions, so
-          active days and diversity are lower bounds on very active
-          wallets. Networks whose explorer needs an API key (for example
+          active days, diversity and fees paid are lower bounds on very
+          active wallets. Testnet fees have no dollar value and Solana
+          fees cannot be read cheaply, so those components are neutral
+          there. Networks whose explorer needs an API key (for example
           BNB Chain, X Layer, GenLayer) give unreadable components a
           neutral 30% instead of rescaling — missing data neither
           punishes like a zero nor rewards like proof, and Power user
