@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/dashboard",
     "/gallery",
     "/sybil",
+    "/score",
     "/swap",
     "/deploy",
     "/faq",

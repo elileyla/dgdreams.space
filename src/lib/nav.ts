@@ -2,6 +2,7 @@ import {
   ArrowDownUp,
   BookOpen,
   FileText,
+  Gauge,
   HelpCircle,
   Layers,
   Rocket,
@@ -87,6 +88,12 @@ export const PLAY_NAV: NavGroup = {
       label: "Risk score",
       icon: ShieldCheck,
       blurb: "How sybil-like your wallet looks",
+    },
+    {
+      href: "/score",
+      label: "Activity score",
+      icon: Gauge,
+      blurb: "How active a wallet is on every network",
     },
   ],
 };
