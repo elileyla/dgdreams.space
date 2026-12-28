@@ -231,7 +231,7 @@ export default function ActivityScorePage() {
           </div>
 
           <form
-            className="mt-4 space-y-3 w-full"
+            className="mt-4 flex w-full flex-col gap-3"
             onSubmit={(e) => {
               e.preventDefault();
               void check();
@@ -721,7 +721,7 @@ function NetworkCard({
         Score breakdown
       </button>
       {open && (
-        <div className="space-y-3 mt-3">
+        <div className="mt-3 flex flex-col gap-3">
           {score.parts.map((part) => (
             <ScoreBar key={part.id} part={part} />
           ))}
