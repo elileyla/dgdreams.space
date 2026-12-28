@@ -12,13 +12,13 @@
  * and contribute NOTHING to the score.
  *
  * Per-network score (0–100), five components:
- *   Transaction volume   35  log-scaled tx count, saturates at 1,000
+ *   Transaction volume   35  log-scaled tx count, saturates at 5,000
  *   Active days          30  distinct UTC days with transactions in the
- *                            fetched history, sqrt-scaled, saturates at 50
+ *                            fetched history, sqrt-scaled, saturates at 100
  *   Wallet age           15  days since the first transaction,
- *                            sqrt-scaled, saturates at 365
+ *                            sqrt-scaled, saturates at 730
  *   Contract diversity   10  distinct counterparties interacted with,
- *                            log-scaled, saturates at 25
+ *                            log-scaled, saturates at 50
  *   Funded               10  native balance above zero
  *
  * Active days / age / diversity come from explorer transaction history
@@ -34,7 +34,7 @@
  *   Network coverage     30  share of checked networks with any activity
  *   Activity depth       30  mean per-network score across checked networks
  *   Best network         20  highest single-network score
- *   Active-days breadth  20  mean sqrt-scaled active days (saturates 50)
+ *   Active-days breadth  20  mean sqrt-scaled active days (saturates 100)
  *                            across networks whose history was readable
  */
 
@@ -149,7 +149,7 @@ export function scoreNetwork(a: NetworkActivity): NetworkScore {
     {
       id: "tx",
       label: "Transaction volume",
-      earned: a.txCount === null ? null : 35 * logScale(a.txCount, 1000),
+      earned: a.txCount === null ? null : 35 * logScale(a.txCount, 5000),
       max: 35,
       detail:
         a.txCount === null
@@ -160,7 +160,7 @@ export function scoreNetwork(a: NetworkActivity): NetworkScore {
       id: "activeDays",
       label: "Active days",
       earned:
-        a.activeDays === null ? null : 30 * sqrtScale(a.activeDays, 50),
+        a.activeDays === null ? null : 30 * sqrtScale(a.activeDays, 100),
       max: 30,
       detail:
         a.activeDays === null
@@ -173,7 +173,7 @@ export function scoreNetwork(a: NetworkActivity): NetworkScore {
       earned:
         a.walletAgeDays === null
           ? null
-          : 15 * sqrtScale(a.walletAgeDays, 365),
+          : 15 * sqrtScale(a.walletAgeDays, 730),
       max: 15,
       detail:
         a.walletAgeDays === null
@@ -188,7 +188,7 @@ export function scoreNetwork(a: NetworkActivity): NetworkScore {
       earned:
         a.contractDiversity === null
           ? null
-          : 10 * logScale(a.contractDiversity, 25),
+          : 10 * logScale(a.contractDiversity, 50),
       max: 10,
       detail:
         a.contractDiversity === null
@@ -266,7 +266,7 @@ export function scoreOverall(
     withHistory.length === 0
       ? null
       : withHistory.reduce(
-          (sum, r) => sum + sqrtScale(r.activity.activeDays ?? 0, 50),
+          (sum, r) => sum + sqrtScale(r.activity.activeDays ?? 0, 100),
           0,
         ) / withHistory.length;
 

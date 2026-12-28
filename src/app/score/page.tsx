@@ -830,11 +830,11 @@ function HowItWorks() {
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3 mt-3 text-[12px] text-[var(--text-tertiary)] leading-relaxed">
         <p>
           <strong className="text-[var(--text-secondary)]">Per network (0–100):</strong>{" "}
-          transaction volume 35 (log-scaled, saturates at 1,000), active
-          days 30 (distinct days with transactions, saturates at 50),
+          transaction volume 35 (log-scaled, saturates at 5,000), active
+          days 30 (distinct days with transactions, saturates at 100),
           wallet age 15 (days since the first transaction, saturates at
-          365), contract diversity 10 (distinct counterparties, saturates
-          at 25), and a funded balance 10. Tiers run New → Casual → Active
+          730), contract diversity 10 (distinct counterparties, saturates
+          at 50), and a funded balance 10. Tiers run New → Casual → Active
           → Regular → Power user.
         </p>
         <p>
