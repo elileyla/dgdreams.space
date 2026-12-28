@@ -28,9 +28,12 @@
  * and rescaled — rescaling let the least-readable networks reach
  * Power user on tx count + dust alone. Neutral 30% caps such a
  * network near 62 (Regular): missing data neither punishes like a
- * zero nor rewards like proof. Inactive wallets earn 0, not neutral. History is fetched bounded (latest ~250 txs), so on a
- * very active wallet active-days/age/diversity are lower bounds; the
- * card says "based on latest N transactions" when that cap was hit.
+ * zero nor rewards like proof. Inactive wallets earn 0, not neutral.
+ * History is fetched bounded (latest ~1,000 txs; Solana 5,000
+ * signatures), so on a very active wallet active-days/diversity are
+ * lower bounds and the card says so. Wallet age is read from the
+ * exact first transaction wherever the explorer allows it, so it
+ * stays exact even when the recent window is capped.
  *
  * Overall score (0–100), four components:
  *   Network coverage     30  share of checked networks with any activity
@@ -68,8 +71,11 @@ export interface NetworkActivity {
   balance: number | null;
   /** distinct UTC days with txs in fetched history; null if no history */
   activeDays: number | null;
-  /** days since first tx (lower bound when history capped); null if none */
+  /** days since first tx; null if none */
   walletAgeDays: number | null;
+  /** true when walletAgeDays is from the exact first transaction,
+   *  false when it is a lower bound from a capped history window */
+  walletAgeExact?: boolean;
   /** distinct counterparties in fetched history; null if unreadable */
   contractDiversity: number | null;
   /** transactions the history metrics are based on; null if no history */
@@ -182,7 +188,7 @@ export function scoreNetwork(a: NetworkActivity): NetworkScore {
           ? "no keyless explorer history"
           : a.walletAgeDays === 0
             ? "first transaction today"
-            : `${a.historyCapped ? "at least " : ""}${a.walletAgeDays} day${a.walletAgeDays === 1 ? "" : "s"} since first tx`,
+            : `${a.historyCapped && !a.walletAgeExact ? "at least " : ""}${a.walletAgeDays} day${a.walletAgeDays === 1 ? "" : "s"} since first tx`,
     },
     {
       id: "diversity",

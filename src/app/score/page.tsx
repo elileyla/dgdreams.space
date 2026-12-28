@@ -755,7 +755,10 @@ function NetworkCard({
             <p className="text-[11px] text-[var(--text-faint)]">
               History based on latest{" "}
               {activity.historyTxCount.toLocaleString()} transactions —
-              active days, age and diversity are lower bounds.
+              active days and diversity are lower bounds
+              {activity.walletAgeExact
+                ? "; wallet age is from the exact first transaction."
+                : ", and so is wallet age."}
             </p>
           )}
           {!score.historyReadable && (
@@ -846,7 +849,7 @@ function HowItWorks() {
         </p>
         <p>
           History comes from public explorer APIs, read live in your
-          browser and bounded to the latest few hundred transactions, so
+          browser and bounded to the latest thousand transactions, so
           active days and diversity are lower bounds on very active
           wallets. Networks whose explorer needs an API key (for example
           BNB Chain, X Layer, GenLayer) give unreadable components a

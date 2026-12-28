@@ -62,22 +62,30 @@ function describeError(err: unknown): string {
  * APIs read client-side (CORS-open):
  * - Blockscout API v2 (`/api/v2/addresses/{addr}/transactions`,
  *   50/page, next_page_params cursor) on each chain's Blockscout
- *   instance. Bounded to 5 pages = latest 250 transactions.
+ *   instance, bounded to 20 pages = latest 1,000 transactions, plus
+ *   the legacy Etherscan-style API on the same host
+ *   (`/api?module=account&action=txlist&sort=asc&offset=1`, verified
+ *   keyless + CORS-open on the reachable instances) for the EXACT
+ *   first transaction, so wallet age is exact even when the recent
+ *   window is capped.
  * - Etherscan-style `txlist` where a keyless instance exists:
- *   Routescan for Ethereum, the l2scan API for DogeOS.
+ *   Routescan for Ethereum, the l2scan API for DogeOS (same exact
+ *   oldest-tx read).
  * Networks with only key-gated explorers (BNB/opBNB BscScan, X Layer
- * OKLink) or a custom explorer (GenLayer) get no history: those score
- * components drop out and the rest rescale (see activityScore.ts).
+ * OKLink) or a custom explorer (GenLayer) get no history: those
+ * components earn the neutral 30% (see activityScore.ts).
  * A failed/blocked history read degrades the same way — it never
  * fails the card.
  */
 
-const HISTORY_PAGE_LIMIT = 5;
-const HISTORY_TX_LIMIT = 250;
+const HISTORY_PAGE_LIMIT = 20;
+const HISTORY_TX_LIMIT = 1000;
 
 interface HistoryMetrics {
   activeDays: number;
   walletAgeDays: number | null;
+  /** true when walletAgeDays comes from the exact first transaction */
+  walletAgeExact: boolean;
   contractDiversity: number | null;
   historyTxCount: number;
   historyCapped: boolean;
@@ -101,6 +109,7 @@ function metricsFromHistory(
     return {
       activeDays: 0,
       walletAgeDays: null,
+      walletAgeExact: false,
       contractDiversity: diversityReadable ? 0 : null,
       historyTxCount: 0,
       historyCapped: false,
@@ -120,6 +129,9 @@ function metricsFromHistory(
       0,
       Math.floor((Date.now() / 1000 - oldest) / 86_400),
     ),
+    // Exact when the first tx was read separately, or when the whole
+    // history fit in the window (oldest-in-window IS the first tx).
+    walletAgeExact: Boolean(firstTxTs && firstTxTs > 0) || !capped,
     contractDiversity: diversityReadable ? counterparties.size : null,
     historyTxCount: valid.length,
     historyCapped: capped,
@@ -137,6 +149,7 @@ function applyHistory(
   if (history.historyTxCount === 0 && (activity.txCount ?? 0) > 0) return;
   activity.activeDays = history.activeDays;
   activity.walletAgeDays = history.walletAgeDays;
+  activity.walletAgeExact = history.walletAgeExact;
   activity.contractDiversity = history.contractDiversity;
   activity.historyTxCount = history.historyTxCount;
   activity.historyCapped = history.historyCapped;
@@ -174,11 +187,33 @@ interface BlockscoutTx {
   to?: { hash?: string } | null;
 }
 
+async function fetchBlockscoutFirstTxTs(
+  base: string,
+  address: string,
+): Promise<number | null> {
+  try {
+    const res = await fetchWithTimeout(
+      `${base}/api?module=account&action=txlist&address=${address}` +
+        `&page=1&offset=1&sort=asc`,
+      { headers: { accept: "application/json" } },
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      result?: EtherscanStyleTx[] | string;
+    };
+    if (!Array.isArray(json.result) || !json.result[0]) return null;
+    return Number(json.result[0].timeStamp) || null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchBlockscoutHistory(
   base: string,
   address: string,
 ): Promise<HistoryMetrics | null> {
   const self = address.toLowerCase();
+  const firstTxPromise = fetchBlockscoutFirstTxTs(base, address);
   const txs: HistoryTx[] = [];
   let params: Record<string, unknown> | null = null;
   let capped = false;
@@ -193,7 +228,11 @@ async function fetchBlockscoutHistory(
       `${base}/api/v2/addresses/${address}/transactions${query}`,
       { headers: { accept: "application/json" } },
     );
-    if (!res.ok) return page === 0 ? null : metricsFromHistory(txs, true);
+    if (!res.ok) {
+      return page === 0
+        ? null
+        : metricsFromHistory(txs, true, await firstTxPromise);
+    }
     const json = (await res.json()) as {
       items?: BlockscoutTx[];
       next_page_params?: Record<string, unknown> | null;
@@ -211,7 +250,7 @@ async function fetchBlockscoutHistory(
     if (!params) break;
     if (page === HISTORY_PAGE_LIMIT - 1) capped = true;
   }
-  return metricsFromHistory(txs, capped);
+  return metricsFromHistory(txs, capped, await firstTxPromise);
 }
 
 interface EtherscanStyleTx {
@@ -580,22 +619,38 @@ export async function fetchSolanaActivity(
   address: string,
 ): Promise<NetworkActivity> {
   try {
-    const [balance, signatures] = await Promise.all([
-      solanaRpc<{ value: number }>("getBalance", [address]),
-      solanaRpc<{ blockTime?: number | null }[]>(
-        "getSignaturesForAddress",
-        [address, { limit: 1000 }],
-      ),
+    const balance = await solanaRpc<{ value: number }>("getBalance", [
+      address,
     ]);
+    // Page signatures back to the oldest (1,000 per call, bounded at
+    // 5,000) so active days cover far more history and wallet age is
+    // exact unless the bound is hit. Sequential pages, 8s timeouts.
+    const signatures: { signature?: string; blockTime?: number | null }[] =
+      [];
+    let before: string | undefined;
+    let sigCapped = false;
+    for (let page = 0; page < 5; page++) {
+      const batch = await solanaRpc<
+        { signature?: string; blockTime?: number | null }[]
+      >("getSignaturesForAddress", [
+        address,
+        { limit: 1000, ...(before ? { before } : {}) },
+      ]);
+      signatures.push(...batch);
+      if (batch.length < 1000) break;
+      before = batch[batch.length - 1]?.signature;
+      if (!before) break;
+      if (page === 4) sigCapped = true;
+    }
 
     const activity: NetworkActivity = {
       ...SOLANA_BASE,
       balance: balance.value / 1e9,
       txCount: signatures.length,
-      txCapped: signatures.length >= 1000,
+      txCapped: sigCapped,
     };
     // Active days + age from signature blockTimes. Counterparty
-    // diversity is not in signature data, so that component rescales.
+    // diversity is not in signature data, so that component is neutral.
     applyHistory(
       activity,
       metricsFromHistory(
@@ -603,7 +658,7 @@ export async function fetchSolanaActivity(
           ts: sig.blockTime ?? NaN,
           counterparty: null,
         })),
-        signatures.length >= 1000,
+        sigCapped,
         null,
         false,
       ),
@@ -742,7 +797,7 @@ export async function fetchSuiActivity(
       today: { checkIn: false, gm: false, gn: false },
     };
 
-    // History: page backwards through the latest 250 transactions for
+    // History: page backwards through the latest 1,000 transactions for
     // active days; the separate oldest-tx read keeps wallet age exact.
     // Counterparty diversity is not exposed per-tx here, so it rescales.
     try {
@@ -866,6 +921,7 @@ const TON_BASE: NetworkActivity = {
 
 interface TonTx {
   utime?: number;
+  transaction_id?: { lt?: string; hash?: string } | null;
   in_msg?: { source?: string } | null;
   out_msgs?: { destination?: string }[] | null;
 }
@@ -875,18 +931,11 @@ export async function fetchTonActivity(
 ): Promise<NetworkActivity> {
   const base = TON_MAINNET_RPC_ENDPOINTS[0];
   try {
-    const [balanceRes, txRes] = await Promise.all([
-      fetchWithTimeout(
-        `${base}/getAddressBalance?address=${encodeURIComponent(address)}`,
-        {},
-        TON_RPC_TIMEOUT_MS,
-      ),
-      fetchWithTimeout(
-        `${base}/getTransactions?address=${encodeURIComponent(address)}&limit=100`,
-        {},
-        TON_RPC_TIMEOUT_MS,
-      ),
-    ]);
+    const balanceRes = await fetchWithTimeout(
+      `${base}/getAddressBalance?address=${encodeURIComponent(address)}`,
+      {},
+      TON_RPC_TIMEOUT_MS,
+    );
     const balanceJson = (await balanceRes.json()) as {
       ok?: boolean;
       result?: string;
@@ -895,20 +944,50 @@ export async function fetchTonActivity(
     if (!balanceJson.ok) {
       throw new Error(balanceJson.error ?? `toncenter HTTP ${balanceRes.status}`);
     }
-    const txJson = (await txRes.json()) as {
-      ok?: boolean;
-      result?: TonTx[];
-    };
-    const txs = txJson.ok && Array.isArray(txJson.result) ? txJson.result : [];
+    // Page transactions back with the lt/hash cursor (100 per call,
+    // bounded at 1,000; the cursor page repeats its last tx, deduped
+    // by lt+hash) so active days cover more history and wallet age is
+    // exact unless the bound is hit.
+    const txs: TonTx[] = [];
+    const seen = new Set<string>();
+    let cursor: { lt: string; hash: string } | null = null;
+    let txCapped = false;
+    for (let page = 0; page < 10; page++) {
+      const cursorQuery = cursor
+        ? `&lt=${encodeURIComponent(cursor.lt)}&hash=${encodeURIComponent(cursor.hash)}`
+        : "";
+      const txRes = await fetchWithTimeout(
+        `${base}/getTransactions?address=${encodeURIComponent(address)}&limit=100${cursorQuery}`,
+        {},
+        TON_RPC_TIMEOUT_MS,
+      );
+      const txJson = (await txRes.json()) as {
+        ok?: boolean;
+        result?: TonTx[];
+      };
+      const batch =
+        txJson.ok && Array.isArray(txJson.result) ? txJson.result : [];
+      let added = 0;
+      for (const tx of batch) {
+        const id = `${tx.transaction_id?.lt ?? ""}:${tx.transaction_id?.hash ?? ""}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        txs.push(tx);
+        added++;
+      }
+      if (batch.length < 100 || added === 0) break;
+      const last = batch[batch.length - 1]?.transaction_id;
+      if (!last?.lt || !last?.hash) break;
+      cursor = { lt: last.lt, hash: last.hash };
+      if (page === 9) txCapped = true;
+    }
 
     const activity: NetworkActivity = {
       ...TON_BASE,
       balance: Number(balanceJson.result ?? 0) / 1e9,
       txCount: txs.length,
-      txCapped: txs.length >= 100,
+      txCapped,
     };
-    // Active days / age / counterparty diversity from the same
-    // toncenter transaction window (latest 100).
     applyHistory(
       activity,
       metricsFromHistory(
@@ -919,7 +998,7 @@ export async function fetchTonActivity(
             tx.in_msg?.source ??
             null,
         })),
-        txs.length >= 100,
+        txCapped,
       ),
     );
 
