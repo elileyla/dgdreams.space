@@ -27,8 +27,13 @@ export const TON_MISSION_OPCODE = 0x44474d53;
 export const TON_CODE_BOC_BASE64 =
   "te6ccgECDgEAAQcAART/APSkE/S88sgLAQIBYgIDAPjQ+JHyQCDXLCIiOmqcjmQx7UTQ+kjSP9I/0j/XCwf4kiXHBfLhkQXXCwcgwQPy4ZL4I4IBUYCpBCSkIbmVMzM0cCCaUgW8knA23lUgBeIjrlyw8tGTsQOTBKYZlgSmDwSkBOIDyPpSyj8Tyj/KP8sHye1U4DCEDwHHAPL0AgEgBAUCASAGBwIBIAgJACO68V7UTQ+kgx0j/SP9I/1wsHgAHbh0rtRND6SDHTfzHXCj+AIBIAoLAB24VW7UTQ+kgx078x1wsHgCAWoMDQAdtv69qJofSQY6Z+Y64UfwABCoGu1E0PpIMAAWqtHtRND6SDHXCj8=";
 
-/** 0.035 GRAM per mission — covers deployment, storage rent and gas. */
-export const TON_MISSION_VALUE_NANO = "35000000";
+/**
+ * First mission deploys the user's own contract (0.012 GRAM ≈ $0.009 < 1¢);
+ * later missions attach 0.003 GRAM (≈ $0.002). Actual burned gas+storage is
+ * ~0.0002 GRAM; the rest stays on the contract to pay its own storage rent.
+ */
+export const TON_DEPLOY_VALUE_NANO = "12000000";
+export const TON_MISSION_VALUE_NANO = "3000000";
 
 export const TON_NETWORK = "-239" as const; // mainnet for TonConnect
 

@@ -20,12 +20,14 @@ async function get(name) {
   return stackReader.readNumber();
 }
 
+const VALUE_DEPLOY = toNano("0.012");
+const VALUE_MISSION = toNano("0.003");
 const send = (sender, mission, withInit = false) =>
   blockchain.sendMessage(
     internal({
       from: sender.address,
       to: addr,
-      value: toNano("0.1"),
+      value: withInit ? VALUE_DEPLOY : VALUE_MISSION,
       body: missionBody(mission),
       ...(withInit ? { stateInit: init } : {}),
     })

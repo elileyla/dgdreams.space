@@ -21,7 +21,7 @@ import SegmentedControl from "@/components/ui/SegmentedControl";
 import UtcCountdown from "@/components/ui/UtcCountdown";
 import { useUtcDay } from "@/hooks/useUtcDay";
 import { MISSIONS, type MissionId } from "@/lib/ritual";
-import { TON_MISSION_VALUE_NANO, TON_NETWORK } from "@/config/ton";
+import { TON_DEPLOY_VALUE_NANO, TON_MISSION_VALUE_NANO, TON_NETWORK } from "@/config/ton";
 import {
   MISSION_BIT,
   contractFor,
@@ -125,6 +125,10 @@ export default function TonNetworkCard() {
       if (!address || !contract || busy || missions.length === 0) return;
       setBusy(kind);
       setError(null);
+      // First mission deploys the contract via stateInit; later ones don't.
+      // A local latch avoids sending stateInit twice during a "Run all" loop
+      // before the async RPC read catches up.
+      let needsDeploy = !chainState?.exists;
       for (const mission of missions) {
         setOptimistic((prev) => new Set([...prev, mission]));
         try {
@@ -134,12 +138,13 @@ export default function TonNetworkCard() {
             messages: [
               {
                 address: contract.address.toString({ urlSafe: true, bounceable: true }),
-                amount: TON_MISSION_VALUE_NANO,
+                amount: needsDeploy ? TON_DEPLOY_VALUE_NANO : TON_MISSION_VALUE_NANO,
                 payload: payloadFor(mission),
-                ...(!chainState?.exists ? { stateInit: contract.stateInit } : {}),
+                ...(needsDeploy ? { stateInit: contract.stateInit } : {}),
               },
             ],
           });
+          needsDeploy = false;
           // TON is async: give the message ~3s to land before re-reading.
           await sleep(3_000);
           await refresh();
@@ -336,8 +341,8 @@ export default function TonNetworkCard() {
               style={{ color: "var(--text-faint)" }}
             >
               Check in 15, GM 25, GN 25 — the same daily ritual, on TON
-              mainnet with GRAM. Your first mission deploys your own streak
-              contract. Resets at 00:00 UTC.
+              mainnet with GRAM. First mission ~0.012 GRAM (&lt;1¢), then
+              ~0.003 GRAM. Resets at 00:00 UTC.
             </p>
           </div>
         </div>
