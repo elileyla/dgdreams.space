@@ -20,8 +20,8 @@ async function get(name) {
   return stackReader.readNumber();
 }
 
-const VALUE_DEPLOY = toNano("0.012");
-const VALUE_MISSION = toNano("0.003");
+const VALUE_DEPLOY = toNano("0.002");
+const VALUE_MISSION = toNano("0.0005");
 const send = (sender, mission, withInit = false) =>
   blockchain.sendMessage(
     internal({

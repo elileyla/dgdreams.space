@@ -341,8 +341,8 @@ export default function TonNetworkCard() {
               style={{ color: "var(--text-faint)" }}
             >
               Check in 15, GM 25, GN 25 — the same daily ritual, on TON
-              mainnet with GRAM. First mission ~0.012 GRAM (&lt;1¢), then
-              ~0.003 GRAM. Resets at 00:00 UTC.
+              mainnet with GRAM. First mission ~0.002 GRAM (&lt;0.2¢), then
+              ~0.0005 GRAM (&lt;0.05¢). Resets at 00:00 UTC.
             </p>
           </div>
         </div>
