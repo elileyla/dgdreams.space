@@ -23,10 +23,12 @@
  *
  * Active days / age / diversity come from explorer transaction history
  * (see activityData.ts). Where history cannot be read keylessly (e.g.
- * Etherscan-family explorers, OKLink, GenLayer), those components are
- * dropped and the remaining ones rescaled to 100 — a network is never
- * punished for data that does not exist, and the breakdown shows what
- * was measured. History is fetched bounded (latest ~250 txs), so on a
+ * Etherscan-family explorers, OKLink, GenLayer), an unreadable
+ * component earns a neutral 30% of its max instead of being dropped
+ * and rescaled — rescaling let the least-readable networks reach
+ * Power user on tx count + dust alone. Neutral 30% caps such a
+ * network near 62 (Regular): missing data neither punishes like a
+ * zero nor rewards like proof. Inactive wallets earn 0, not neutral. History is fetched bounded (latest ~250 txs), so on a
  * very active wallet active-days/age/diversity are lower bounds; the
  * card says "based on latest N transactions" when that cap was hit.
  *
@@ -209,13 +211,15 @@ export function scoreNetwork(a: NetworkActivity): NetworkScore {
     },
   ];
 
-  const readable = parts.filter((p) => p.earned !== null);
-  const earned = readable.reduce((sum, p) => sum + (p.earned ?? 0), 0);
-  const available = readable.reduce((sum, p) => sum + p.max, 0);
-  const score =
-    a.status !== "ok" || available === 0
-      ? 0
-      : Math.round((100 * earned) / available);
+  const isActive = (a.txCount ?? 0) > 0 || (a.balance ?? 0) > 0;
+  for (const part of parts) {
+    if (part.earned === null) {
+      part.earned = isActive ? 0.3 * part.max : 0;
+      part.detail += isActive ? " — neutral 30%" : "";
+    }
+  }
+  const earned = parts.reduce((sum, p) => sum + (p.earned ?? 0), 0);
+  const score = a.status !== "ok" ? 0 : Math.round(earned);
 
   return {
     score,

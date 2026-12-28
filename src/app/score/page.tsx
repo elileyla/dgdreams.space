@@ -760,8 +760,9 @@ function NetworkCard({
           )}
           {!score.historyReadable && (
             <p className="text-[11px] text-[var(--text-faint)]">
-              No keyless explorer history on this network — scored on
-              transaction volume and balance, rescaled to 100.
+              No keyless explorer history on this network — unreadable
+              components earn a neutral 30%, so this network caps near
+              Regular until its history can be read.
             </p>
           )}
           {activity.totalPoints !== null && (
@@ -848,10 +849,11 @@ function HowItWorks() {
           browser and bounded to the latest few hundred transactions, so
           active days and diversity are lower bounds on very active
           wallets. Networks whose explorer needs an API key (for example
-          BNB Chain, X Layer, GenLayer) are scored on transaction volume
-          and balance, rescaled — never punished for data that cannot be
-          read. A network whose RPC does not answer is excluded and can
-          be retried.
+          BNB Chain, X Layer, GenLayer) give unreadable components a
+          neutral 30% instead of rescaling — missing data neither
+          punishes like a zero nor rewards like proof, and Power user
+          needs readable history. A network whose RPC does not answer
+          is excluded and can be retried.
         </p>
         <p>
           Everything is read live from public RPCs and explorers in your
