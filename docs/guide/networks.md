@@ -89,14 +89,19 @@ Two gas rules are different from a normal EVM chain:
 2. **tOKRW is the native coin, not an ERC-20.** It moves as `msg.value`; there is no token
    contract to approve.
 
-> **2026-12-30 testnet reset:** the old chain `450815` was replaced by `4100101`; all prior
-> contracts and KYC attestations were wiped. The three DGDreams contracts therefore need to be
-> redeployed on `4100101` (fund the deployer with test tOKRW from https://faucet.maroo.io first):
->
-> ```bash
-> node scripts/deploy-l2.mjs --only 4100101
-> node scripts/verify-l2.mjs --only 4100101
-> ```
+After the 2026-12-30 testnet reset, all three DGDreams contracts were **redeployed and verified**
+on `4100101` (2026-12-31):
+
+| Contract | Address |
+|---|---|
+| `NikBase` | [`0x68bb9775…1e733`](https://explorer-testnet.maroo.io/address/0x68bb9775b11551310d7a37aae52e6505a0e1e733) |
+| `Game2048` | [`0xaf1f1ec7…7ebab0`](https://explorer-testnet.maroo.io/address/0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0) |
+| `SoulboundStreak` | [`0x344ad6a0…798e3b`](https://explorer-testnet.maroo.io/address/0x344ad6a0d3aeb4baa8d853c932fbebeb4e798e3b) |
+
+Maintenance: `node scripts/deploy-l2.mjs --only 4100101` re-runs safely (recorded
+addresses are skipped unless you pass `--force`) and
+`node scripts/verify-l2.mjs --only 4100101` re-verifies them — custom chains are
+verified by numeric chain id against the Blockscout API.
 
 ### DogeOS testnet
 

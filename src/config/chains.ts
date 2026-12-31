@@ -446,6 +446,7 @@ export const GAME2048_CONTRACTS: Record<number, `0x${string}`> = {
   99901: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
   1440000: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
   196: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
+  4100101: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
 };
 
 export const NIKBASE_CONTRACTS: Record<number, `0x${string}`> = {
@@ -467,7 +468,9 @@ export const NIKBASE_CONTRACTS: Record<number, `0x${string}`> = {
   10: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
   // Soneium — deploy with: node scripts/deploy-l2.mjs --only 1868
   1868: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
-  // Maroo Testnet reset on 2026-12-30 (450815 -> 4100101): contracts need redeploy
+  // Maroo Testnet 4100101 — redeployed 2026-12-31 after the reset, verified on
+  // explorer-testnet.maroo.io (Blockscout)
+  4100101: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
   6281971: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
   // Elysium — verified on elysium.kinetiq.xyz/explorer
   99901: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
