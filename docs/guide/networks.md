@@ -30,7 +30,7 @@ DGDreams supports **21 networks** — 14 mainnets and 7 testnets — all from on
 | LitVM Liteforge | 4441 | zkLTC |
 | **GenLayer Bradbury** | **4221** | **GEN** |
 | SimpleChain | 1913 | SIM |
-| **Maroo Testnet** | 450815 | tOKRW |
+| **Maroo Testnet** | 4100101 | tOKRW |
 | **DogeOS Chikyū Testnet** | 6281971 | DOGE |
 
 ## 💸 Cost
@@ -68,13 +68,13 @@ Transactions link to the official explorer `https://explorer.arc.io` (an indepen
 ### Maroo testnet
 
 Maroo is a compliant, EVM-compatible sovereign **Layer 1** for the Korean Won economy
-(built by Hashed Open Finance). DGDreams tracks it as a **testnet** — mainnet (chain `815`)
-has not launched yet, so only the testnet endpoints exist:
+(built by Hashed Open Finance). DGDreams tracks it as a **testnet** — mainnet (chain `410`)
+has not launched yet, so only the testnet endpoints exist.
 
 | Field | Value |
 |---|---|
-| Chain ID (EVM) | `450815` (`0x6e0ff`) |
-| Cosmos chain-id | `maroo-testnet-1` |
+| Chain ID (EVM) | `4100101` (`0x3e9005`) |
+| Cosmos chain-id | `maroo-testnet-2` |
 | RPC | `https://rpc-testnet.maroo.io` |
 | WebSocket | `wss://ws-testnet.maroo.io` |
 | Explorer | https://explorer-testnet.maroo.io |
@@ -83,24 +83,20 @@ has not launched yet, so only the testnet endpoints exist:
 
 Two gas rules are different from a normal EVM chain:
 
-1. **Never send a fixed 21,000 gas limit.** Every transaction runs compliance (PCL) and agent
-   checks — a plain transfer costs ~104,000 gas, and at least half of the gas limit is charged
+1. **Never send a fixed 21,000 gas limit.** Every transaction runs compliance (PCL)
+   checks — a plain transfer costs ~72,000 gas, and at least half of the gas limit is charged
    even when less is used (`min_gas_multiplier = 0.5`). Let the wallet estimate (`eth_estimateGas`).
 2. **tOKRW is the native coin, not an ERC-20.** It moves as `msg.value`; there is no token
    contract to approve.
 
-All three DGDreams contracts are **live and verified** on Maroo Testnet:
-
-| Contract | Address |
-|---|---|
-| `NikBase` | [`0x68bb9775…1e733`](https://explorer-testnet.maroo.io/address/0x68bb9775b11551310d7a37aae52e6505a0e1e733) |
-| `Game2048` | [`0xaf1f1ec7…7ebab0`](https://explorer-testnet.maroo.io/address/0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0) |
-| `SoulboundStreak` | [`0x344ad6a0…798e3b`](https://explorer-testnet.maroo.io/address/0x344ad6a0d3aeb4baa8d853c932fbebeb4e798e3b) |
-
-Maintenance: `node scripts/deploy-l2.mjs --only 450815` re-runs safely (recorded
-addresses are skipped unless you pass `--force`) and
-`node scripts/verify-l2.mjs --only 450815` re-verifies them — custom chains are
-verified by numeric chain id against the Blockscout API.
+> **2026-12-30 testnet reset:** the old chain `450815` was replaced by `4100101`; all prior
+> contracts and KYC attestations were wiped. The three DGDreams contracts therefore need to be
+> redeployed on `4100101` (fund the deployer with test tOKRW from https://faucet.maroo.io first):
+>
+> ```bash
+> node scripts/deploy-l2.mjs --only 4100101
+> node scripts/verify-l2.mjs --only 4100101
+> ```
 
 ### DogeOS testnet
 

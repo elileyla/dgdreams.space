@@ -27,7 +27,7 @@ export const SOULBOUND_ADDR: Record<number, `0x${string}` | ""> = {
   56: "0x7Ac043C44b4BCEac7ccd8FdD5906b2EF8B93ee05",
   42161: "0x344ad6a0d3aeb4baa8d853c932fbebeb4e798e3b",
   10: "0x344ad6a0d3aeb4baa8d853c932fbebeb4e798e3b",
-  450815: "0x344ad6a0d3aeb4baa8d853c932fbebeb4e798e3b",
+  // Maroo Testnet reset on 2026-12-30 (450815 -> 4100101): contracts need redeploy
   // DogeOS Chikyū Testnet — verified on dogeos-testnet.l2scan.co (Blockscout)
   6281971: "0x344ad6a0d3aeb4baa8d853c932fbebeb4e798e3b",
   1440000: "0x344ad6a0d3aeb4baa8d853c932fbebeb4e798e3b",

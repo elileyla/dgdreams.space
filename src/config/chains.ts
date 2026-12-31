@@ -321,14 +321,16 @@ export const genlayerBradburyChain = /*#__PURE__*/ defineChain({
  * Korean Won economy (Cosmos SDK + EVM module, Bech32 `maroo1…` for
  * validator/governance addresses, standard BIP-44 coin type 60).
  *
- * Live-verified: eth_chainId returns 0x6e0ff (450815). Gas is tOKRW — a native
- * coin, NOT an ERC-20 — and every transfer runs compliance (PCL) checks, so a
+ * Live-verified after the 2026-12-30 testnet reset: eth_chainId returns
+ * 0x3e9005 (4100101); Cosmos chain-id `maroo-testnet-2`. Gas is tOKRW — a native
+ * coin, NOT an ERC-20 — and every transaction runs compliance (PCL) checks, so a
  * fixed 21,000 gas limit is mined, fails and is still charged: always let the
- * wallet estimate. Mainnet (chain 815) has not launched; its endpoints are
- * planned to drop the `-testnet` segment (e.g. rpc.maroo.io).
+ * wallet estimate. At least half of the gas limit is charged (min_gas_multiplier
+ * 0.5). Mainnet (chain 410) has not launched; its endpoints are planned to drop
+ * the `-testnet` segment (e.g. rpc.maroo.io).
  */
 export const marooTestnetChain = /*#__PURE__*/ defineChain({
-  id: 450815,
+  id: 4100101,
   name: "Maroo Testnet",
   nativeCurrency: { decimals: 18, name: "Testnet OKRW", symbol: "tOKRW" },
   rpcUrls: {
@@ -438,8 +440,6 @@ export const GAME2048_CONTRACTS: Record<number, `0x${string}`> = {
   10: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
   // Soneium — deploy with: node scripts/deploy-l2.mjs --only 1868
   1868: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
-  // Maroo Testnet — verified on explorer-testnet.maroo.io (Blockscout)
-  450815: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
   // DogeOS Chikyū Testnet — verified on dogeos-testnet.l2scan.co (Blockscout)
   6281971: "0xaf1f1ec78f94bf9b6facf876c77a51562b7ebab0",
   // Elysium — verified on elysium.kinetiq.xyz/explorer
@@ -467,8 +467,7 @@ export const NIKBASE_CONTRACTS: Record<number, `0x${string}`> = {
   10: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
   // Soneium — deploy with: node scripts/deploy-l2.mjs --only 1868
   1868: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
-  // Maroo Testnet — verified on explorer-testnet.maroo.io (Blockscout)
-  450815: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
+  // Maroo Testnet reset on 2026-12-30 (450815 -> 4100101): contracts need redeploy
   6281971: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",
   // Elysium — verified on elysium.kinetiq.xyz/explorer
   99901: "0x68bb9775b11551310d7a37aae52e6505a0e1e733",

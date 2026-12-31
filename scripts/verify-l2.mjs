@@ -51,12 +51,12 @@ const NETWORKS = [
   { id: 10, alias: "optimism", name: "OP Mainnet", key: "OPTIMISM_API_KEY" },
   { id: 1868, alias: "soneium", name: "Soneium", key: "SONEIUM_API_KEY" },
   {
-    id: 450815,
+    id: 4100101,
     alias: "maroo_testnet",
     // forge's --chain only accepts a builtin chain NAME or the numeric EIP-155
     // id — a custom [etherscan] key like "maroo_testnet" is rejected by clap.
     // A custom chain therefore verifies by id plus an explicit Blockscout URL.
-    chainFlag: "450815",
+    chainFlag: "4100101",
     verifier: "blockscout",
     verifierUrl: "https://explorer-testnet.maroo.io/blockscout/api",
     name: "Maroo Testnet",

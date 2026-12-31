@@ -208,7 +208,7 @@ User picks a network and starts a mission on the dashboard
 | LitVM Liteforge | 4441 | zkLTC |
 | <img src="https://dgdreams.space/genlayer-spinner.svg" alt="" width="18" /> **GenLayer Bradbury** | **4221** | **GEN** |
 | SimpleChain | 1913 | SIM |
-| Maroo Testnet | 450815 | tOKRW |
+| Maroo Testnet | 4100101 | tOKRW |
 | DogeOS Chikyū Testnet | 6281971 | DOGE |
 
 > 💡 **Arbitrum and OP Mainnet are the cheapest networks here** — a full 6-in-1 run costs

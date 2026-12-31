@@ -57,7 +57,7 @@ soneium = { key = "${SONEIUM_API_KEY}", chain = 1868, url = "https://soneium.blo
 # XRPL EVM's explorer serves the legacy Etherscan-compatible API at /api and
 # answers keyless (verified live) — no key required.
 xrplevm = { key = "", chain = 1440000, url = "https://explorer.xrplevm.org/api" }
-maroo_testnet = { key = "${MAROO_API_KEY}", chain = 450815, url = "https://explorer-testnet.maroo.io/blockscout/api" }
+maroo_testnet = { key = "${MAROO_API_KEY}", chain = 4100101, url = "https://explorer-testnet.maroo.io/blockscout/api" }
 # l2scan rejects any non-empty apikey ("Invalid API Key") but accepts requests
 # with no apikey at all — hence the literal empty key (an env placeholder value
 # leaked into the verification request and broke it).

@@ -47,3 +47,6 @@ programs/**/wallets.toml
 programs/**/global.wallets.toml
 programs/**/gen/
 programs/**/.acton/
+
+# Android widget experiment (user's local project)
+android-widget/
